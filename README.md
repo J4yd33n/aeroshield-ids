@@ -29,7 +29,7 @@ This is a research project for simulation and educational purposes only.
 1. **Clone the Repository:**
    ```bash
    git clone https://github.com
-   cd Secure-ADB-S
+   cd aeroshield-ids
    ```
 
 2. **Install Dependencies:**
