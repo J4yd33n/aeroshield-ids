@@ -51,4 +51,4 @@ This is a research project for simulation and educational purposes only.
    ```bash
    python ids_engine.py
    ```
-<img width="1277" height="717" alt="Screenshot 2026-04-23 223550" src="https://github.com/user-attachments/assets/b2aad849-1529-408b-8ba9-a4988694b386" />
+   <img width="1277" height="545" alt="Screenshot 2026-12-19 000110" src="https://github.com/user-attachments/assets/920c9a82-eb10-4f68-a75c-6f70ea3380a3" />
