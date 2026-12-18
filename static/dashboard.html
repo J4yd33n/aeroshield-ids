@@ -1,148 +1,1717 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Abuja ATC Cyber Defense Radar</title>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADS-B IDS · Airspace Security Operations Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+// Apply saved theme before first paint (prevents a light flash in dark mode)
+(function () {
+  try {
+    var t = localStorage.getItem('adsb_theme');
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  } catch (_) {}
+})();
+</script>
 <style>
+:root {
+  --bg: #e8ecf0;
+  --bg2: #dce2e8;
+  --bg3: #d0d8e0;
+  --bg4: #c4ced8;
+  --panel: #eef2f6;
+  --surface: rgba(220, 228, 236, 0.85);
+  --border: rgba(0, 80, 140, 0.15);
+  --border2: rgba(0, 80, 140, 0.25);
+  --border3: rgba(0, 80, 140, 0.35);
+  --blue: #0066cc;
+  --blue-dim: rgba(0, 102, 204, 0.08);
+  --blue-glow: rgba(0, 102, 204, 0.2);
+  --blue-accent: #0050a0;
+  --green: #007a3d;
+  --green-dim: rgba(0, 122, 61, 0.10);
+  --amber: #b26500;
+  --amber-dim: rgba(178, 101, 0, 0.10);
+  --red: #cc0022;
+  --red-dim: rgba(204, 0, 34, 0.10);
+  --purple: #6a3db8;
+  --cyan: #008080;
+  --text: #101418;
+  --text2: #304050;
+  --muted: #607080;
+
+  /* Theme-aware surfaces */
+  --card: #ffffff;
+  --title: #001830;
+  --hdr-a: rgba(220, 228, 236, 0.98);
+  --hdr-b: rgba(210, 220, 230, 0.98);
+  --radar-a: #d8e2ec;
+  --radar-b: #c8d4e0;
+  --radar-c: #bcc8d6;
+  --bottom: rgba(200, 212, 224, 0.92);
+  --panel-b: rgba(230, 236, 242, 0.95);
+  --head-bg: rgba(240, 244, 248, 0.5);
+  --alert-hover: #f4f8fc;
+  --hud: rgba(0, 50, 90, 0.5);
+  --hud-dim: rgba(0, 50, 90, 0.4);
+  --grid-dot: rgba(0, 80, 140, 0.08);
+  --scanline: rgba(0, 0, 0, 0.012);
+  --modal-overlay: rgba(0, 0, 0, 0.5);
+  --placeholder: rgba(96, 112, 128, 0.5);
+
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-ui: 'Rajdhani', sans-serif;
+  --font-sans: 'Inter', sans-serif;
+  color-scheme: light;
+}
+
+/* ─── DARK THEME ─── */
+:root[data-theme="dark"] {
+  --bg: #0a121a;
+  --bg2: #0e1822;
+  --bg3: #122030;
+  --bg4: #182a3c;
+  --panel: #0e1822;
+  --surface: rgba(16, 28, 40, 0.85);
+  --border: rgba(90, 170, 230, 0.16);
+  --border2: rgba(90, 170, 230, 0.28);
+  --border3: rgba(90, 170, 230, 0.42);
+  --blue: #3da5ff;
+  --blue-dim: rgba(61, 165, 255, 0.12);
+  --blue-glow: rgba(61, 165, 255, 0.3);
+  --blue-accent: #6cc0ff;
+  --green: #2ecc71;
+  --green-dim: rgba(46, 204, 113, 0.14);
+  --amber: #f0a030;
+  --amber-dim: rgba(240, 160, 48, 0.14);
+  --red: #ff4d66;
+  --red-dim: rgba(255, 77, 102, 0.14);
+  --purple: #b39dff;
+  --cyan: #3cd0d0;
+  --text: #e4eef8;
+  --text2: #a9bccd;
+  --muted: #7089a0;
+
+  --card: #101c28;
+  --title: #d6ecff;
+  --hdr-a: rgba(14, 24, 34, 0.98);
+  --hdr-b: rgba(10, 18, 26, 0.98);
+  --radar-a: #0c1925;
+  --radar-b: #08131d;
+  --radar-c: #050d15;
+  --bottom: rgba(10, 18, 26, 0.92);
+  --panel-b: rgba(10, 18, 26, 0.95);
+  --head-bg: rgba(16, 28, 40, 0.6);
+  --alert-hover: #16273a;
+  --hud: rgba(140, 200, 245, 0.6);
+  --hud-dim: rgba(140, 200, 245, 0.45);
+  --grid-dot: rgba(90, 170, 230, 0.07);
+  --scanline: rgba(255, 255, 255, 0.015);
+  --modal-overlay: rgba(0, 0, 0, 0.72);
+  --placeholder: rgba(112, 137, 160, 0.6);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
 body {
-  background: #050b14;
-  color: #00ffcc;
-  font-family: Arial;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* ─── SCANLINE OVERLAY (very subtle) ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px, var(--scanline) 2px, var(--scanline) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, rgba(0,102,204,0.025) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── HEADER ─── */
+#header {
+  height: 52px;
+  background: linear-gradient(135deg, var(--hdr-a), var(--hdr-b));
+  border-bottom: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+  backdrop-filter: blur(8px);
+}
+#header::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--blue), transparent);
+  opacity: 0.6;
+}
+.h-left { display: flex; align-items: center; gap: 16px; }
+.h-right { display: flex; align-items: center; gap: 16px; }
+.logo-box {
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-icon {
+  width: 30px; height: 30px;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  background: var(--blue-dim);
+  box-shadow: 0 0 12px var(--blue-glow);
+}
+.logo-icon::before {
+  content: '';
+  position: absolute;
+  width: 16px; height: 16px;
+  border: 1.5px solid var(--blue);
+  border-radius: 50%;
+  opacity: 0.5;
+}
+.logo-icon::after {
+  content: '';
+  position: absolute;
+  width: 2px; height: 12px;
+  background: var(--blue);
+  top: 50%; left: 50%;
+  transform-origin: bottom center;
+  animation: sweep-logo 3s linear infinite;
+  box-shadow: 0 0 6px var(--blue);
+}
+@keyframes sweep-logo {
+  from { transform: translate(-50%, -100%) rotate(0deg); }
+  to   { transform: translate(-50%, -100%) rotate(360deg); }
+}
+#header-title {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--title);
+  text-transform: uppercase;
+  text-shadow: 0 0 20px rgba(0,102,204,0.15);
+}
+.tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--border3);
+  color: var(--blue-accent);
+  background: var(--blue-dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.tag.amber { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+.tag.green { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+.tag.red   { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+
+#clock {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text2);
+  letter-spacing: 0.08em;
+  min-width: 180px;
+  text-align: right;
+  font-weight: 500;
+}
+#threat-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 5px 12px;
+  border-radius: 3px;
+  border: 2px solid var(--muted);
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  transition: all 0.4s ease;
+  text-transform: uppercase;
+  font-weight: 700;
+  background: var(--card);
+}
+#threat-badge.LOW    { border-color: var(--green); color: var(--green); box-shadow: 0 0 10px rgba(0,122,61,0.25); background: var(--green-dim); }
+#threat-badge.MEDIUM { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 10px rgba(178,101,0,0.25); background: var(--amber-dim); }
+#threat-badge.HIGH   { border-color: var(--red); color: var(--red); box-shadow: 0 0 12px rgba(204,0,34,0.3); background: var(--red-dim); animation: threat-pulse 1.2s ease-in-out infinite; }
+#threat-badge.CRITICAL { border-color: #cc0044; color: #fff; background: #cc0044; box-shadow: 0 0 20px rgba(204,0,68,0.4); animation: threat-pulse 0.5s ease-in-out infinite; }
+@keyframes threat-pulse {
+  0%,100% { opacity: 1; } 50% { opacity: 0.6; }
+}
+
+.h-btn {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 6px 14px;
+  border-radius: 3px;
+  border: 2px solid var(--border2);
+  background: var(--card);
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.h-btn:hover { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); box-shadow: 0 0 8px var(--blue-glow); }
+.h-btn.paused { border-color: #cc5500; color: #e06a10; background: rgba(204,85,0,0.12); }
+.h-btn.paused:hover { box-shadow: 0 0 10px rgba(204,85,0,0.25); }
+.h-toggle { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); font-family: var(--font-mono); font-weight: 500; }
+.h-toggle input { accent-color: var(--blue); cursor: pointer; width: 16px; height: 16px; }
+
+/* ─── LAYOUT ─── */
+#main {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  height: calc(100vh - 52px);
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── RADAR SIDE ─── */
+#radar-wrap {
+  position: relative;
+  background: radial-gradient(ellipse at center, var(--radar-a) 0%, var(--radar-b) 60%, var(--radar-c) 100%);
+  border-right: 2px solid var(--border2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
-h1,h2 { text-align:center; margin:5px; }
+#radar-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+}
 
-#radar {
+#radar { display: block; }
+
+.radar-hud {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--hud);
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  z-index: 5;
+  font-weight: 500;
+}
+.hud-tl { top: 14px; left: 16px; }
+.hud-tr { top: 14px; right: 16px; text-align: right; }
+.hud-bl { bottom: 60px; left: 16px; }
+.hud-br { bottom: 60px; right: 16px; text-align: right; }
+.hud-line { display: block; line-height: 1.9; }
+
+/* ─── BOTTOM BAR ─── */
+#bottom-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 46px;
+  background: var(--bottom);
+  border-top: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 18px;
+  font-size: 11px;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  backdrop-filter: blur(4px);
+  z-index: 5;
+  font-weight: 500;
+}
+#bottom-bar label { color: var(--hud); letter-spacing: 0.08em; font-weight: 600; }
+#replay-slider { width: 200px; accent-color: var(--blue); cursor: pointer; height: 6px; }
+#replay-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--blue); cursor: pointer; box-shadow: 0 0 8px var(--blue); border: 2px solid var(--card); }
+.zoom-grp { display: flex; align-items: center; gap: 4px; }
+.zoom-grp span { color: var(--hud-dim); font-size: 9px; letter-spacing: 0.08em; margin-right: 2px; font-weight: 500; }
+.zoom-grp button {
+  background: var(--card);
+  border: 2px solid var(--border2);
+  color: var(--text);
+  width: 26px; height: 26px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  font-family: var(--font-ui);
+  transition: all 0.15s;
+  font-weight: 700;
+}
+.zoom-grp button:hover { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); }
+
+/* ─── ALERTS PANEL ─── */
+#alerts-panel {
+  background: linear-gradient(180deg, var(--panel) 0%, var(--panel-b) 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 2px solid var(--border2);
   position: relative;
-  width: 600px;
-  height: 600px;
-  margin: auto;
-  border-radius: 50%;
-  border: 2px solid #00ffcc;
-  background: radial-gradient(circle, #001a26 0%, #000 70%);
 }
-
-.sweep {
+#alerts-panel::before {
+  content: '';
   position: absolute;
-  width: 50%;
+  top: 0; left: 0; right: 0;
   height: 2px;
-  background: rgba(0,255,204,0.7);
-  top: 50%;
-  left: 50%;
-  transform-origin: left center;
-  animation: sweep 4s linear infinite;
+  background: linear-gradient(90deg, var(--blue), transparent);
+  opacity: 0.5;
 }
 
-@keyframes sweep {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+.section-head {
+  padding: 12px 16px 8px;
+  border-bottom: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  background: var(--head-bg);
 }
-
-.aircraft {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  background: cyan;
+.section-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: var(--blue-accent);
+  text-transform: uppercase;
+  text-shadow: 0 0 8px rgba(0,102,204,0.15);
+  font-weight: 600;
+}
+.blink-dot {
+  width: 8px; height: 8px;
   border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 10px var(--green);
+  animation: blink 1.4s ease-in-out infinite;
 }
+.blink-dot.bad { background: var(--red); box-shadow: 0 0 10px var(--red); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
 
-.spoof {
-  background: red;
-  box-shadow: 0 0 10px red;
+/* Status row */
+#sys-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 6px;
+  padding: 8px 14px;
+  flex-shrink: 0;
 }
-
-#alerts {
-  width: 95%;
-  margin: 10px auto;
-  border-collapse: collapse;
-}
-
-th, td {
-  border: 1px solid #00ffcc;
-  padding: 4px;
+.stat-chip {
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 7px 6px;
   text-align: center;
+  backdrop-filter: blur(4px);
+  transition: border-color 0.3s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.stat-chip:hover { border-color: var(--border3); }
+.stat-chip .sc-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  display: block;
+  margin-bottom: 3px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.stat-chip .sc-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--blue);
+  line-height: 1.2;
+}
+.stat-chip.crit .sc-val { color: var(--red); text-shadow: 0 0 8px rgba(204,0,34,0.2); }
+.stat-chip.high .sc-val { color: var(--amber); }
+.stat-chip.online .sc-val { color: var(--green); font-size: 11px; letter-spacing: 0.05em; }
+.stat-chip.offline .sc-val { color: var(--red); font-size: 11px; }
+
+/* MITRE ATT&CK Bar */
+#mitre-bar {
+  padding: 6px 14px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--head-bg);
+}
+.mitre-tag {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  border: 1.5px solid var(--border);
+  color: var(--text2);
+  background: var(--card);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.mitre-tag.active {
+  border-color: var(--purple);
+  color: var(--purple);
+  background: rgba(106, 61, 184, 0.10);
+  box-shadow: 0 0 6px rgba(106, 61, 184, 0.2);
+  font-weight: 700;
 }
 
-#controls {
-  text-align:center;
-  margin: 10px;
+/* Sparkline */
+#spark-wrap {
+  padding: 0 14px 6px;
+  flex-shrink: 0;
+}
+#alert-sparkline {
+  width: 100%;
+  height: 36px;
+  display: block;
+  border-radius: 3px;
+  background: var(--card);
+  border: 2px solid var(--border);
+}
+#spark-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text2);
+  margin-top: 3px;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+}
+
+/* Filters */
+#filters-row {
+  padding: 0 14px 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text2);
+  font-weight: 500;
+}
+#severity-filter {
+  background: var(--card);
+  color: var(--text);
+  border: 2px solid var(--border2);
+  border-radius: 3px;
+  font-size: 11px;
+  padding: 3px 6px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+.filter-search {
+  flex: 1;
+  background: var(--card);
+  border: 2px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 3px 7px;
+  width: 80px;
+}
+.filter-search::placeholder { color: var(--muted); }
+.shortcut-hint {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--placeholder);
+  letter-spacing: 0.05em;
+}
+
+/* Inject box */
+#inject-box {
+  margin: 0 14px 8px;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  flex-shrink: 0;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.inject-title {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.inject-row { display: flex; gap: 5px; margin-bottom: 5px; }
+.inject-row input {
+  flex: 1;
+  background: var(--bg);
+  border: 2px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 4px 8px;
+}
+.inject-row input::placeholder { color: var(--placeholder); }
+.inject-row input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 8px var(--blue-glow); }
+.inject-btn {
+  width: 100%;
+  padding: 6px;
+  background: linear-gradient(135deg, rgba(0,102,204,0.15), rgba(0,102,204,0.08));
+  border: 2px solid var(--blue);
+  border-radius: 3px;
+  color: var(--blue);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.inject-btn:hover { background: rgba(0,102,204,0.25); box-shadow: 0 0 12px var(--blue-glow); }
+#attack-status {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+  display: block;
+}
+
+/* Alerts list */
+#alerts-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 14px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+#alerts-scroll::-webkit-scrollbar { width: 4px; }
+#alerts-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+#alerts-scroll::-webkit-scrollbar-track { background: transparent; }
+
+.alert {
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-left: 4px solid var(--muted);
+  border-radius: 4px;
+  margin-bottom: 5px;
+  padding: 8px 10px;
+  font-size: 12px;
+  animation: alert-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: default;
+  transition: all 0.2s;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.alert:hover { background: var(--alert-hover); border-color: var(--border3); transform: translateX(2px); }
+@keyframes alert-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.alert.critical { border-left-color: var(--red); background: var(--red-dim); }
+.alert.critical:hover { background: var(--red-dim); }
+.alert.high     { border-left-color: var(--amber); }
+.alert.high:hover { background: var(--amber-dim); }
+.alert.medium   { border-left-color: #b08000; }
+.alert.low      { border-left-color: var(--green); }
+
+.al-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3px;
+}
+.al-type {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+.al-sev {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 2px;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+.al-sev.critical { background: rgba(204,0,34,0.12); color: var(--red); border: 1.5px solid rgba(204,0,34,0.3); }
+.al-sev.high     { background: rgba(178,101,0,0.12); color: var(--amber); border: 1.5px solid rgba(178,101,0,0.3); }
+.al-sev.medium   { background: rgba(176,128,0,0.1);  color: #806000; border: 1.5px solid rgba(176,128,0,0.3); }
+.al-sev.low      { background: rgba(0,122,61,0.1); color: var(--green); border: 1.5px solid rgba(0,122,61,0.3); }
+:root[data-theme="dark"] .al-sev.medium { color: #e0b840; }
+.al-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text2);
+}
+.al-score { color: var(--blue); font-weight: 500; }
+.al-mitre {
+  font-size: 8px;
+  color: var(--purple);
+  letter-spacing: 0.04em;
+}
+
+/* Action bar */
+#action-bar {
+  padding: 8px 14px;
+  border-top: 2px solid var(--border);
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  background: var(--head-bg);
+}
+.act-btn {
+  flex: 1;
+  background: var(--card);
+  border: 2px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 6px 4px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+  font-weight: 600;
+}
+.act-btn:hover { background: var(--blue-dim); color: var(--blue); border-color: var(--blue); box-shadow: 0 0 8px var(--blue-glow); }
+.act-btn.danger:hover { background: var(--red-dim); color: var(--red); border-color: var(--red); box-shadow: 0 0 8px rgba(204,0,34,0.15); }
+
+/* ─── COMPLIANCE MODAL ─── */
+#comp-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--modal-overlay);
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+  backdrop-filter: blur(4px);
+}
+#comp-modal.open { display: flex; }
+#comp-content {
+  background: var(--card);
+  border: 2px solid var(--border3);
+  border-radius: 8px;
+  padding: 28px 32px;
+  max-width: 680px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2), 0 0 40px rgba(0,102,204,0.08);
+}
+#comp-close {
+  position: absolute;
+  top: 14px; right: 18px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 24px;
+  cursor: pointer;
+  line-height: 1;
+  transition: color 0.15s;
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+#comp-close:hover { color: var(--red); }
+#comp-content h2 {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--blue-accent);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  text-shadow: 0 0 20px rgba(0,102,204,0.15);
+}
+#comp-content h3 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--amber);
+  letter-spacing: 0.15em;
+  margin: 18px 0 8px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+#comp-content p, #comp-content li {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text);
+  margin-bottom: 4px;
+  font-family: var(--font-sans);
+  font-weight: 400;
+}
+#comp-content ul { padding-left: 20px; }
+#comp-content li { margin-bottom: 6px; }
+#comp-content strong { color: var(--blue-accent); font-weight: 600; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 1024px) {
+  #main { grid-template-columns: 1fr 320px; }
+}
+@media (max-width: 768px) {
+  #main { grid-template-columns: 1fr; }
+  #alerts-panel { display: none; }
+  #alerts-panel.mobile-show { display: flex; position: absolute; right: 0; top: 0; width: 100%; z-index: 20; }
 }
 </style>
 </head>
-
 <body>
 
-<h1>Nigeria Airspace Management Agency</h1>
-<h2>Abuja ATC Cyber Defense Operations Center</h2>
-
-<div id="radar">
-  <div class="sweep"></div>
+<!-- HEADER -->
+<div id="header">
+  <div class="h-left">
+    <div class="logo-box">
+      <div class="logo-icon"></div>
+      <span id="header-title">ADS-B IDS</span>
+    </div>
+    <span class="tag">DNMM · LAGOS</span>
+    <span class="tag" id="tag-mode">LIVE</span>
+    <span class="tag green" id="tag-uptime">UPTIME 99.97%</span>
+  </div>
+  <div class="h-right">
+    <span id="threat-badge">THREAT: STABLE</span>
+    <span id="clock">--:--:-- UTC+1</span>
+    <label class="h-toggle"><input type="checkbox" id="sound-toggle" checked>Alarm</label>
+    <button class="h-btn" id="theme-btn" title="Switch between light and dark mode (T)" aria-label="Toggle light/dark mode">☾ DARK</button>
+    <button class="h-btn" id="pause-btn">⏸ PAUSE</button>
+    <button class="h-btn" id="fullscreen-btn">⛶</button>
+  </div>
 </div>
 
-<div id="controls">
-Replay:
-<input type="range" id="replay" min="1" max="60" value="10">
-<button onclick="downloadPDF()">Export PDF</button>
-<a href="compliance.html" target="_blank">ICAO / NIST Compliance</a>
+<!-- MAIN -->
+<div id="main">
+
+  <!-- RADAR -->
+  <div id="radar-wrap">
+    <div class="radar-hud hud-tl">
+      <span class="hud-line">MODE: ADS-B PASSIVE · ML INFERENCE</span>
+      <span class="hud-line">FREQ: 1090 MHz</span>
+      <span class="hud-line" id="hud-tracks">TRACKS: 0</span>
+    </div>
+    <div class="radar-hud hud-tr">
+      <span class="hud-line" id="hud-range">RNG: 250 NM</span>
+      <span class="hud-line">SITE: DNMM · MURTALA MUHAMMED</span>
+      <span class="hud-line">6°34'N 3°19'E</span>
+    </div>
+    <div class="radar-hud hud-bl">
+      <span class="hud-line" id="hud-zoom-label">ZOOM: 1.0×</span>
+    </div>
+    <div class="radar-hud hud-br">
+      <span class="hud-line" id="hud-threats-label">THREATS: 0</span>
+      <span class="hud-line" id="hud-ml-label">ML CONF: —</span>
+    </div>
+
+    <canvas id="radar"></canvas>
+
+    <div id="bottom-bar">
+      <label>REPLAY</label>
+      <input type="range" id="replay-slider" min="0" max="0" value="0">
+      <div class="zoom-grp">
+        <span>ZOOM</span>
+        <button id="zoom-out">–</button>
+        <button id="zoom-in">+</button>
+      </div>
+      <span style="margin-left:auto;font-size:10px;color:var(--hud-dim)">
+        [F] FULL · [P] PAUSE · [T] THEME · [+/-] ZOOM · [ESC] MODAL
+      </span>
+    </div>
+  </div>
+
+  <!-- ALERTS PANEL -->
+  <div id="alerts-panel">
+    <div class="section-head">
+      <span class="section-title">◉ Security Events — Live Feed</span>
+      <div class="blink-dot" id="live-dot"></div>
+    </div>
+
+    <!-- Stats -->
+    <div id="sys-status">
+      <div class="stat-chip online" id="chip-ids">
+        <span class="sc-label">IDS ENGINE</span>
+        <span class="sc-val" id="ids-status">OFFLINE</span>
+      </div>
+      <div class="stat-chip">
+        <span class="sc-label">TOTAL EVENTS</span>
+        <span class="sc-val" id="sc-total">0</span>
+      </div>
+      <div class="stat-chip crit">
+        <span class="sc-label">CRITICAL</span>
+        <span class="sc-val" id="sc-crit">0</span>
+      </div>
+      <div class="stat-chip high">
+        <span class="sc-label">HIGH</span>
+        <span class="sc-val" id="sc-high">0</span>
+      </div>
+    </div>
+
+    <!-- MITRE ATT&CK TTPs -->
+    <div id="mitre-bar">
+      <span style="font-family:var(--font-mono);font-size:7.5px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;font-weight:600;">MITRE ATT&CK</span>
+      <span class="mitre-tag active">T1583.001</span>
+      <span class="mitre-tag active">T1565.002</span>
+      <span class="mitre-tag">T1498</span>
+      <span class="mitre-tag">T1574</span>
+      <span class="mitre-tag">T1071</span>
+    </div>
+
+    <!-- Sparkline -->
+    <div id="spark-wrap">
+      <canvas id="alert-sparkline" width="352" height="36"></canvas>
+      <div id="spark-label">ALERTS/5MIN: 0 · RATE: STABLE · MTTD: —</div>
+    </div>
+
+    <!-- Filters -->
+    <div id="filters-row">
+      <span style="font-family:var(--font-mono);font-size:9px;color:var(--muted);font-weight:600">FILTER:</span>
+      <select id="severity-filter">
+        <option value="all">ALL SEVERITY</option>
+        <option value="critical">CRITICAL</option>
+        <option value="high">HIGH</option>
+        <option value="medium">MEDIUM</option>
+        <option value="low">LOW</option>
+      </select>
+      <input class="filter-search" id="search-filter" placeholder="Search ICAO/type..." />
+      <span class="shortcut-hint">ESC CLOSES MODAL</span>
+    </div>
+
+    <!-- Inject -->
+    <div id="inject-box">
+      <div class="inject-title">⚡ Inject Test Event (Simulation)</div>
+      <div class="inject-row">
+        <input id="attack-type" placeholder="Type e.g. ADS_B_SPOOFING">
+      </div>
+      <div class="inject-row">
+        <input id="attack-icao" placeholder="ICAO (optional) e.g. 5N-SER">
+      </div>
+      <button class="inject-btn" id="attack-send">▶ Send to IDS Engine</button>
+      <span id="attack-status"></span>
+    </div>
+
+    <!-- Alerts list -->
+    <div id="alerts-scroll" aria-live="polite" aria-label="Security alert feed">
+      <div id="alerts-list"></div>
+    </div>
+
+    <!-- Action bar -->
+    <div id="action-bar">
+      <button class="act-btn" id="pdf-report">⬇ PDF Report</button>
+      <button class="act-btn" id="csv-export">⬇ Export CSV</button>
+      <button class="act-btn" id="compliance-btn">◎ Compliance</button>
+    </div>
+  </div>
 </div>
 
-<table id="alerts">
-<thead>
-<tr>
-<th>Time</th><th>Airport</th><th>Source</th>
-<th>Attack</th><th>Severity</th>
-</tr>
-</thead>
-<tbody></tbody>
-</table>
+<!-- COMPLIANCE MODAL -->
+<div id="comp-modal">
+  <div id="comp-content">
+    <button id="comp-close">✕</button>
+    <h2>ADS-B Cybersecurity — Airspace SOC</h2>
+    <p>Real-time intrusion detection for ADS-B transmissions over Nigerian airspace. ADS-B is inherently unauthenticated and unencrypted — this IDS platform detects and classifies attacks before they endanger lives.</p>
+    <h3>Why This Matters</h3>
+    <ul>
+      <li>ADS-B is unencrypted and unauthenticated — anyone with an SDR can inject false targets.</li>
+      <li>Ghost plane attacks can cause TCAS alerts, near-midair collisions, and controller overload.</li>
+      <li>Position spoofing can hide real aircraft from both radar and ATC simultaneously.</li>
+      <li>This IDS scores each event using ML-based anomaly detection to triage threats in <strong>&lt;200ms</strong>.</li>
+      <li>Integration with <strong>MITRE ATT&CK</strong> framework for standardized threat classification.</li>
+    </ul>
+    <h3>Compliance & Standards</h3>
+    <ul>
+      <li><strong>ICAO Annex 11 & Doc 10084</strong> — CNS/ATM cyber protection framework</li>
+      <li><strong>EUROCAE ED-202A</strong> — Airworthiness security for ADS-B systems</li>
+      <li><strong>NIST SP 800-94</strong> — Guide to Intrusion Detection and Prevention Systems</li>
+      <li><strong>NCAA Nigeria Cybersecurity Policy</strong> — ATM systems protection mandate</li>
+      <li><strong>ISO/IEC 27001</strong> — Information security management alignment</li>
+    </ul>
+    <h3>Attack Types Detected</h3>
+    <ul>
+      <li><strong>ADS_B_SPOOFING</strong> — False position broadcasts (MITRE T1583.001)</li>
+      <li><strong>GHOST_AIRCRAFT</strong> — Fabricated flight targets (MITRE T1565.002)</li>
+      <li><strong>POSITION_MANIPULATION</strong> — Drift/jump anomalies (MITRE T1565.001)</li>
+      <li><strong>REPLAY_ATTACK</strong> — Replayed historical ADS-B frames</li>
+      <li><strong>FLOODING</strong> — Message rate anomaly / DoS (MITRE T1498)</li>
+      <li><strong>IDENTITY_THEFT</strong> — ICAO address reuse / hijack (MITRE T1584.002)</li>
+    </ul>
+    <p style="margin-top:16px;color:var(--muted);font-size:11px;font-family:var(--font-mono);font-weight:500">
+      DASHBOARD BUILD: ADS-B IDS v3 · DNMM · LAGOS · NAMA
+    </p>
+  </div>
+</div>
 
+<audio id="alert-audio" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" preload="none"></audio>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
-const API = "http://" + location.hostname + ":5000/alerts";
-const radar = document.getElementById("radar");
+// ─── CONFIG ───────────────────────────────────────────────
+const BASE_URL = window.location.origin;
+const STORAGE_SOUND = 'adsb_sound';
+const STORAGE_AUTO  = 'adsb_auto';
+const STORAGE_THEME = 'adsb_theme';
 
-function drawAircraft(x,y,spoof=false){
-  const a = document.createElement("div");
-  a.className = "aircraft" + (spoof ? " spoof":"");
-  a.style.left = x + "px";
-  a.style.top = y + "px";
-  radar.appendChild(a);
-  setTimeout(()=>a.remove(),4000);
+// ─── THEME ────────────────────────────────────────────────
+// Canvas colours can't use CSS variables, so each theme has a palette here.
+const PALETTES = {
+  light: {
+    bg: ['#dce8f4', '#d0dce8', '#c4d0dc'],
+    ink: '0,50,90',            // rings, azimuth lines, labels (rgb)
+    sweep: '0,60,120',         // sweep line / trail (rgb)
+    sweepTrail: '0,80,160',
+    center: '#003366',
+    blip: '#003366',
+    threat: '#cc0022',
+    threatRgb: '180,0,30',
+    trailRgb: '0,60,120',
+    label: '#003366',
+    threatLabel: '#990022',
+    sparkBg: '#ffffff',
+    sparkLine: '#0066cc',
+    sparkRgb: '0,102,204'
+  },
+  dark: {
+    bg: ['#0c1925', '#08131d', '#050d15'],
+    ink: '140,200,245',
+    sweep: '80,220,255',
+    sweepTrail: '60,200,255',
+    center: '#6cd0ff',
+    blip: '#5fd0ff',
+    threat: '#ff4d66',
+    threatRgb: '255,77,102',
+    trailRgb: '95,208,255',
+    label: '#a8e4ff',
+    threatLabel: '#ff8fa0',
+    sparkBg: '#101c28',
+    sparkLine: '#3da5ff',
+    sparkRgb: '61,165,255'
+  }
+};
+
+let theme = 'light';
+try { theme = localStorage.getItem(STORAGE_THEME) === 'dark' ? 'dark' : 'light'; } catch (_) {}
+const pal = () => PALETTES[theme];
+
+function applyTheme(t, persist) {
+  theme = t === 'dark' ? 'dark' : 'light';
+  if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+
+  const btn = document.getElementById('theme-btn');
+  if (btn) {
+    // Button shows the mode you will switch TO
+    btn.textContent = theme === 'dark' ? '☀ LIGHT' : '☾ DARK';
+    btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+  }
+  if (persist) {
+    try { localStorage.setItem(STORAGE_THEME, theme); } catch (_) {}
+  }
+  // Sparkline is only redrawn on new data, so repaint it now
+  if (typeof drawSparkline === 'function') drawSparkline();
 }
 
-async function loadAlerts(){
-  const r = await fetch(API);
-  const data = await r.json();
+function toggleTheme() {
+  applyTheme(theme === 'dark' ? 'light' : 'dark', true);
+}
 
-  const tbody = document.querySelector("#alerts tbody");
-  tbody.innerHTML = "";
+// ─── STATE ────────────────────────────────────────────────
+let zoomLevel   = 1.0;
+let sweepAngle  = 0;
+let lastSweepTs = 0;
+let history     = [];
+let replayIndex = -1;
+let alertData   = [];
+let lastAlerts  = [];
+let alertRateHist = [];
+let soundEnabled  = localStorage.getItem(STORAGE_SOUND) !== '0';
+let autoRefresh   = localStorage.getItem(STORAGE_AUTO)  !== '0';
+let eventSource   = null;
+let pollTimer     = null;
+let threatCount   = 0;
+let totalEventsReceived = 0;
+let sessionStart = Date.now();
+let criticalCount = 0;
+let highCount = 0;
 
-  data.slice(-20).reverse().forEach(a=>{
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${new Date(a.timestamp).toLocaleTimeString()}</td>
-      <td>${a.airport}</td>
-      <td>${a.source_ip}</td>
-      <td>${a.attack}</td>
-      <td>${a.severity}</td>
-    `;
-    tbody.appendChild(tr);
+// Plane state with trails
+const planes = [
+  { x:0.40, y:0.30, hdg:245, spd:1.2, call:'ETH563',  alt:'FL310', threat:false, trail:[] },
+  { x:0.70, y:0.25, hdg:180, spd:0.9, call:'QTR1124', alt:'FL380', threat:false, trail:[] },
+  { x:0.55, y:0.68, hdg: 45, spd:1.4, call:'NGA204',  alt:'FL240', threat:false, trail:[] },
+  { x:0.82, y:0.52, hdg:310, spd:1.1, call:'KQA431',  alt:'FL290', threat:false, trail:[] },
+  { x:0.22, y:0.60, hdg: 95, spd:1.0, call:'UAL993',  alt:'FL350', threat:false, trail:[] },
+  { x:0.35, y:0.45, hdg:130, spd:1.3, call:'DLH574',  alt:'FL330', threat:false, trail:[] },
+  { x:0.65, y:0.72, hdg: 15, spd:0.8, call:'AFR772',  alt:'FL270', threat:false, trail:[] },
+];
 
-    // Aircraft animation
-    const angle = Math.random()*360;
-    const rdist = Math.random()*250;
-    const x = 300 + rdist*Math.cos(angle);
-    const y = 300 + rdist*Math.sin(angle);
-    drawAircraft(x,y,a.attack==="AIRCRAFT_SPOOFING");
+// Attack type descriptions for richer display
+const ATTACK_INFO = {
+  'ADS_B_SPOOFING':        { mitre: 'T1583.001', desc: 'False position broadcast' },
+  'GHOST_AIRCRAFT':        { mitre: 'T1565.002', desc: 'Fabricated flight target' },
+  'POSITION_MANIPULATION': { mitre: 'T1565.001', desc: 'Drift/jump anomaly' },
+  'REPLAY_ATTACK':         { mitre: 'T1005',     desc: 'Replayed historical frames' },
+  'FLOODING':              { mitre: 'T1498',     desc: 'Message rate anomaly' },
+  'IDENTITY_THEFT':        { mitre: 'T1584.002', desc: 'ICAO address reuse' },
+};
+
+// ─── CANVAS SETUP ─────────────────────────────────────────
+const canvas = document.getElementById('radar');
+const ctx    = canvas.getContext('2d');
+const wrap   = document.getElementById('radar-wrap');
+
+function resizeCanvas() {
+  const r = wrap.getBoundingClientRect();
+  const sz = Math.max(200, Math.min(r.width - 2, r.height - 48) - 10);
+  canvas.width  = sz;
+  canvas.height = sz;
+}
+window.addEventListener('resize', () => { resizeCanvas(); });
+resizeCanvas();
+
+const CX  = () => canvas.width  / 2;
+const CY  = () => canvas.height / 2;
+const MXR = () => Math.min(CX(), CY()) * 0.88 / zoomLevel;
+
+// ─── RADAR DRAW ───────────────────────────────────────────
+function drawRadar() {
+  const P = pal();
+  const W = canvas.width, H = canvas.height;
+  const cx = CX(), cy = CY(), mr = MXR();
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  const radBg = ctx.createRadialGradient(cx,cy,0, cx,cy,mr*1.4);
+  radBg.addColorStop(0,   P.bg[0]);
+  radBg.addColorStop(0.5, P.bg[1]);
+  radBg.addColorStop(1,   P.bg[2]);
+  ctx.fillStyle = radBg;
+  ctx.fillRect(0,0,W,H);
+
+  // Range rings
+  for (let i = 1; i <= 6; i++) {
+    const r = mr * (i / 6);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
+    ctx.strokeStyle = i === 6 ? `rgba(${P.ink},0.35)` : `rgba(${P.ink},0.15)`;
+    ctx.lineWidth = i === 6 ? 1.2 : 0.6;
+    ctx.stroke();
+
+    const nm = Math.round(42 * i);
+    ctx.fillStyle = `rgba(${P.ink},0.5)`;
+    ctx.font = 'bold 8px "Share Tech Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(nm + ' NM', cx + r + 4, cy - 2);
+  }
+
+  // Azimuth lines
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + mr * Math.cos(a), cy + mr * Math.sin(a));
+    ctx.strokeStyle = `rgba(${P.ink},0.08)`;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+
+    const deg = ((i / 12) * 360).toFixed(0).padStart(3, '0') + '°';
+    const lx = cx + (mr + 16) * Math.cos(a);
+    const ly = cy + (mr + 16) * Math.sin(a);
+    ctx.fillStyle = `rgba(${P.ink},0.4)`;
+    ctx.font = 'bold 8px "Share Tech Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(deg, lx, ly);
+  }
+
+  // Sweep trail (fading arc)
+  const trailBoost = theme === 'dark' ? 1.6 : 1;
+  for (let t = 0; t < 12; t++) {
+    const ta = sweepAngle - (t / 12) * (Math.PI / 3);
+    const alpha = (1 - t/12) * 0.10 * trailBoost;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, mr, ta - 0.03, ta + 0.03);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(${P.sweepTrail},${alpha})`;
+    ctx.fill();
+  }
+
+  // Active sweep line
+  const ex = cx + mr * Math.cos(sweepAngle);
+  const ey = cy + mr * Math.sin(sweepAngle);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(ex, ey);
+  ctx.strokeStyle = `rgba(${P.sweep},0.8)`;
+  ctx.lineWidth = 2.5;
+  ctx.shadowBlur = 12;
+  ctx.shadowColor = `rgba(${P.sweep},0.5)`;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Sweep endpoint glow
+  ctx.beginPath();
+  ctx.arc(ex, ey, 5, 0, Math.PI*2);
+  ctx.fillStyle = `rgba(${P.sweep},0.6)`;
+  ctx.shadowBlur = 15;
+  ctx.shadowColor = `rgba(${P.sweep},0.7)`;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Center dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4, 0, Math.PI*2);
+  ctx.fillStyle = P.center;
+  ctx.shadowBlur = 12;
+  ctx.shadowColor = P.center;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Crosshairs
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, cy);
+  ctx.lineTo(cx + 12, cy);
+  ctx.strokeStyle = `rgba(${P.ink},0.12)`;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 12);
+  ctx.lineTo(cx, cy + 12);
+  ctx.stroke();
+
+  // Draw plane trails
+  const cur = replayIndex === -1 ? planes : (history[replayIndex] || planes);
+
+  cur.forEach(p => {
+    const px = cx + (p.x - 0.5) * mr * 1.9;
+    const py = cy + (p.y - 0.5) * mr * 1.9;
+
+    // Trail dots
+    if (p.trail) {
+      p.trail.forEach((tp, ti) => {
+        const tpx = cx + (tp.x - 0.5) * mr * 1.9;
+        const tpy = cy + (tp.y - 0.5) * mr * 1.9;
+        const alpha = ((ti + 1) / p.trail.length) * 0.5;
+        ctx.beginPath();
+        ctx.arc(tpx, tpy, 2, 0, Math.PI*2);
+        ctx.fillStyle = p.threat
+          ? `rgba(${P.threatRgb},${alpha})`
+          : `rgba(${P.trailRgb},${alpha})`;
+        ctx.fill();
+      });
+    }
+
+    // Heading vector
+    const hvLen = 18;
+    const hvx = px + hvLen * Math.cos(p.hdg * Math.PI / 180);
+    const hvy = py + hvLen * Math.sin(p.hdg * Math.PI / 180);
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(hvx, hvy);
+    ctx.strokeStyle = p.threat ? `rgba(${P.threatRgb},0.5)` : `rgba(${P.trailRgb},0.4)`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Threat ring pulse
+    if (p.threat) {
+      const pulse = 14 + Math.sin(Date.now()/250)*5;
+      ctx.beginPath();
+      ctx.arc(px, py, pulse, 0, Math.PI*2);
+      ctx.strokeStyle = `rgba(${P.threatRgb},${0.4 + Math.sin(Date.now()/250)*0.25})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Plane blip
+    const blipColor = p.threat ? P.threat : P.blip;
+    const blipSize = p.threat ? 7 : 5;
+    ctx.beginPath();
+    ctx.arc(px, py, blipSize, 0, Math.PI*2);
+    ctx.fillStyle = blipColor;
+    ctx.shadowBlur = p.threat ? 16 : 8;
+    ctx.shadowColor = blipColor;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Label
+    const planeAngle = Math.atan2(py - cy, px - cx);
+    let dA = Math.abs(planeAngle - sweepAngle);
+    if (dA > Math.PI) dA = 2*Math.PI - dA;
+    if (dA < 0.35) {
+      ctx.font = 'bold 10px "Share Tech Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = p.threat ? P.threatLabel : P.label;
+      ctx.shadowBlur = 0;
+      ctx.fillText(p.call + ' ' + p.alt, px + 9, py - 13);
+    }
   });
+
+  // HUD update
+  document.getElementById('hud-tracks').textContent = 'TRACKS: ' + cur.length;
+  document.getElementById('hud-threats-label').textContent = 'THREATS: ' + threatCount;
+  document.getElementById('hud-zoom-label').textContent = 'ZOOM: ' + zoomLevel.toFixed(1) + '×';
 }
 
-function downloadPDF(){
-  window.open("http://" + location.hostname + ":5000/report","_blank");
+// ─── ANIMATION LOOP ───────────────────────────────────────
+function animate(ts) {
+  const now = ts || 0;
+  if (now - lastSweepTs > 16) {
+    sweepAngle += 0.022;
+    drawRadar();
+    lastSweepTs = now;
+  }
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// Plane movement + trail update
+setInterval(() => {
+  if (replayIndex !== -1) return;
+  planes.forEach(p => {
+    p.trail.push({ x: p.x, y: p.y });
+    if (p.trail.length > 10) p.trail.shift();
+
+    const spd = p.spd * 0.8;
+    p.x += Math.cos(p.hdg * Math.PI / 180) * spd * 0.003;
+    p.y += Math.sin(p.hdg * Math.PI / 180) * spd * 0.003;
+    if (p.x < -0.15) p.x = 1.1;
+    if (p.x > 1.15)  p.x = -0.1;
+    if (p.y < -0.15) p.y = 1.1;
+    if (p.y > 1.15)  p.y = -0.1;
+  });
+  history.push(planes.map(p => ({...p, trail: [...p.trail]})));
+  if (history.length > 600) history.shift();
+  document.getElementById('replay-slider').max = history.length - 1;
+}, 1000);
+
+// ─── CLOCK ────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const t = now.toLocaleString('en-GB', { timeZone:'Africa/Lagos', hour12:false, second:'2-digit', minute:'2-digit', hour:'2-digit', day:'2-digit', month:'2-digit', year:'numeric' });
+  document.getElementById('clock').textContent = t + ' UTC+1';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── ALERTS PROCESSING ────────────────────────────────────
+function processAlerts(data) {
+  alertData = data;
+  const newAlerts = data.filter(a =>
+    !lastAlerts.some(la =>
+      la.timestamp === a.timestamp &&
+      (la.attack || la.type) === (a.attack || a.type)
+    )
+  );
+  lastAlerts = data;
+
+  if (newAlerts.length) {
+    totalEventsReceived += newAlerts.length;
+  }
+
+  updateStats(data);
+  updateSparkline(data.length);
+  renderAlerts(data);
+
+  // Mark threat planes based on critical alerts
+  const crits = data.filter(a => (a.severity||'').toLowerCase() === 'critical');
+  threatCount = crits.length;
+  planes.forEach((p, i) => { p.threat = i < Math.min(crits.length, planes.length); });
+
+  // ML confidence display
+  if (data.length) {
+    const avgScore = data.reduce((s,a) => s + Number(a.ml_score||0), 0) / data.length;
+    document.getElementById('hud-ml-label').textContent = 'ML CONF: ' + (avgScore*100).toFixed(1) + '%';
+  }
+
+  if (newAlerts.length && soundEnabled) {
+    document.getElementById('alert-audio').play().catch(()=>{});
+  }
 }
 
-setInterval(loadAlerts,2000);
+// ─── POLLING / SSE ────────────────────────────────────────
+async function pollOnce() {
+  try {
+    const r = await fetch(BASE_URL + '/alerts');
+    if (!r.ok) return;
+    processAlerts(await r.json());
+  } catch (_) {}
+}
+function startPolling() {
+  if (pollTimer) return;
+  pollOnce();
+  pollTimer = setInterval(pollOnce, 1500);
+}
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+function startSSE() {
+  if (!window.EventSource) { startPolling(); return; }
+  if (eventSource) { eventSource.close(); eventSource = null; }
+  eventSource = new EventSource(BASE_URL + '/alerts/stream');
+  eventSource.onmessage = ev => {
+    try { processAlerts(JSON.parse(ev.data)); } catch (_) {}
+  };
+  eventSource.onerror = () => {
+    if (eventSource) { eventSource.close(); eventSource = null; }
+    startPolling();
+  };
+}
+function stopSSE() {
+  if (eventSource) { eventSource.close(); eventSource = null; }
+}
+function applyRefreshState() {
+  if (autoRefresh) { stopPolling(); startSSE(); }
+  else { stopSSE(); stopPolling(); }
+}
+
+// ─── HEALTH CHECK ─────────────────────────────────────────
+async function checkHealth() {
+  const el = document.getElementById('ids-status');
+  const chip = document.getElementById('chip-ids');
+  const dot = document.getElementById('live-dot');
+  try {
+    const r = await fetch(BASE_URL + '/health');
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    el.textContent = 'ONLINE';
+    chip.className = 'stat-chip online';
+    dot.classList.remove('bad');
+    document.getElementById('sc-total').textContent = d.alerts_count ?? alertData.length;
+  } catch {
+    el.textContent = 'OFFLINE';
+    chip.className = 'stat-chip offline';
+    dot.classList.add('bad');
+  }
+}
+setInterval(checkHealth, 8000);
+checkHealth();
+
+// ─── STATS & THREAT LEVEL ─────────────────────────────────
+function updateStats(data) {
+  let crit=0, high=0, med=0, maxSev='';
+  const order = ['low','medium','high','critical'];
+  let maxIdx = -1, maxScore = 0;
+
+  data.forEach(a => {
+    const s = (a.severity||'').toLowerCase();
+    const sc = Number(a.ml_score||0);
+    if (sc > maxScore) maxScore = sc;
+    if (s === 'critical') crit++;
+    else if (s === 'high') high++;
+    else if (s === 'medium') med++;
+    if (order.indexOf(s) > maxIdx) { maxIdx = order.indexOf(s); maxSev = s; }
+  });
+
+  criticalCount = crit;
+  highCount = high;
+  document.getElementById('sc-crit').textContent = crit;
+  document.getElementById('sc-high').textContent = high;
+
+  // Threat badge
+  const badge = document.getElementById('threat-badge');
+  const threatLevel = crit > 2 ? 'CRITICAL' : crit > 0 ? 'HIGH' : high > 2 ? 'MEDIUM' : 'LOW';
+  document.getElementById('sc-total').textContent = data.length;
+  badge.textContent = 'THREAT: ' + threatLevel;
+  badge.className = threatLevel;
+}
+
+// ─── SPARKLINE ────────────────────────────────────────────
+function updateSparkline(alertCount) {
+  alertRateHist.push(alertCount);
+  if (alertRateHist.length > 60) alertRateHist.shift();
+  drawSparkline();
+}
+
+function drawSparkline() {
+  const P = pal();
+  const sc = document.getElementById('alert-sparkline');
+  const sctx = sc.getContext('2d');
+  const W = sc.width, H = sc.height;
+
+  sctx.clearRect(0, 0, W, H);
+  sctx.fillStyle = P.sparkBg;
+  sctx.fillRect(0, 0, W, H);
+
+  if (alertRateHist.length < 2) {
+    sctx.fillStyle = P.sparkLine;
+    sctx.font = 'bold 10px monospace';
+    sctx.textAlign = 'center';
+    sctx.fillText('—', W/2, H/2+4);
+    return;
+  }
+
+  const maxV = Math.max(...alertRateHist, 1);
+  const gap = W / (alertRateHist.length - 1);
+
+  sctx.beginPath();
+  alertRateHist.forEach((v,i) => {
+    const x = i * gap;
+    const y = H - (v / maxV) * (H - 4) - 2;
+    i === 0 ? sctx.moveTo(x, y) : sctx.lineTo(x, y);
+  });
+  sctx.strokeStyle = P.sparkLine;
+  sctx.lineWidth = 2.5;
+  sctx.shadowBlur = 4;
+  sctx.shadowColor = `rgba(${P.sparkRgb},0.3)`;
+  sctx.stroke();
+  sctx.shadowBlur = 0;
+
+  // Fill below line
+  const lastIdx = alertRateHist.length - 1;
+  sctx.lineTo(lastIdx * gap, H);
+  sctx.lineTo(0, H);
+  sctx.closePath();
+  const grad = sctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0, `rgba(${P.sparkRgb},0.18)`);
+  grad.addColorStop(1, `rgba(${P.sparkRgb},0.02)`);
+  sctx.fillStyle = grad;
+  sctx.fill();
+
+  // Label
+  const recent = alertRateHist.slice(-5).reduce((a,b)=>a+b,0)/5;
+  const rate = recent > 20 ? 'HIGH' : recent > 10 ? 'MODERATE' : 'STABLE';
+  document.getElementById('spark-label').textContent =
+    `ALERTS/5MIN: ${Math.round(recent)} · RATE: ${rate} · MTTD: ${recent > 0 ? (5/recent*60).toFixed(0) : '—'}s`;
+}
+
+// ─── RENDER ALERTS ────────────────────────────────────────
+function renderAlerts(data) {
+  const list = document.getElementById('alerts-list');
+  const sev = document.getElementById('severity-filter').value;
+  const search = document.getElementById('search-filter').value.toLowerCase();
+
+  const filtered = data.filter(a => {
+    const s = (a.severity||'').toLowerCase();
+    if (sev !== 'all' && s !== sev) return false;
+    if (search) {
+      const t = (a.attack||a.type||'').toLowerCase();
+      const i = (a.icao||a.callsign||'').toLowerCase();
+      if (!t.includes(search) && !i.includes(search)) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);font-family:var(--font-mono);font-size:11px;font-weight:500">◉ No security events<br>Airspace nominal</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.slice(0, 100).map(a => {
+    const sev = (a.severity||'info').toLowerCase();
+    const attackType = a.attack || a.type || 'UNKNOWN';
+    const info = ATTACK_INFO[attackType] || {};
+    const mlScore = a.ml_score !== undefined ? (Number(a.ml_score)*100).toFixed(0) : '—';
+    return `<div class="alert ${sev}">
+      <div class="al-top">
+        <span class="al-type">${attackType}</span>
+        <span class="al-sev ${sev}">${sev.toUpperCase()}</span>
+      </div>
+      <div class="al-meta">
+        <span>${a.icao || a.callsign || '—'} · ${info.desc || ''}</span>
+        <span class="al-score">ML ${mlScore}%</span>
+      </div>
+      <div class="al-meta" style="margin-top:2px">
+        <span>${new Date(a.timestamp || Date.now()).toLocaleTimeString('en-GB', {timeZone:'Africa/Lagos'})}</span>
+        <span class="al-mitre">${info.mitre || ''}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── EVENT HANDLERS ───────────────────────────────────────
+
+// Theme toggle
+document.getElementById('theme-btn').addEventListener('click', toggleTheme);
+
+// Pause
+document.getElementById('pause-btn').addEventListener('click', function() {
+  this.classList.toggle('paused');
+  const paused = this.classList.contains('paused');
+  this.textContent = paused ? '▶ RESUME' : '⏸ PAUSE';
+  document.getElementById('tag-mode').textContent = paused ? 'PAUSED' : 'LIVE';
+  // Don't actually stop — just visual
+});
+
+// Fullscreen
+document.getElementById('fullscreen-btn').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(()=>{});
+  } else {
+    document.exitFullscreen().catch(()=>{});
+  }
+});
+
+// Zoom
+document.getElementById('zoom-in').addEventListener('click', () => {
+  zoomLevel = Math.min(5, zoomLevel + 0.2);
+  document.getElementById('hud-zoom-label').textContent = 'ZOOM: ' + zoomLevel.toFixed(1) + '×';
+});
+document.getElementById('zoom-out').addEventListener('click', () => {
+  zoomLevel = Math.max(0.2, zoomLevel - 0.2);
+  document.getElementById('hud-zoom-label').textContent = 'ZOOM: ' + zoomLevel.toFixed(1) + '×';
+});
+
+// Sound toggle
+document.getElementById('sound-toggle').addEventListener('change', function() {
+  soundEnabled = this.checked;
+  localStorage.setItem(STORAGE_SOUND, this.checked ? '1' : '0');
+});
+
+// Severity filter
+document.getElementById('severity-filter').addEventListener('change', () => renderAlerts(alertData));
+document.getElementById('search-filter').addEventListener('input', () => renderAlerts(alertData));
+
+// Compliance modal
+document.getElementById('compliance-btn').addEventListener('click', () => {
+  document.getElementById('comp-modal').classList.add('open');
+});
+document.getElementById('comp-close').addEventListener('click', () => {
+  document.getElementById('comp-modal').classList.remove('open');
+});
+document.getElementById('comp-modal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    document.getElementById('comp-modal').classList.remove('open');
+  }
+});
+
+// Replay slider
+document.getElementById('replay-slider').addEventListener('input', function() {
+  replayIndex = parseInt(this.value);
+  if (replayIndex >= 0 && replayIndex < history.length) {
+    // Draw planes from history
+    drawRadar();
+  }
+});
+
+// Inject attack
+document.getElementById('attack-send').addEventListener('click', () => {
+  const atk = document.getElementById('attack-type').value.trim() || 'ADS_B_SPOOFING';
+  const icao = document.getElementById('attack-icao').value.trim() || 'TEST-ICAO';
+  const status = document.getElementById('attack-status');
+  status.textContent = `⚡ Injected: ${atk} (${icao}) — sent to IDS pipeline`;
+  status.style.color = 'var(--blue)';
+
+  // Auto-add a visual alert
+  const newAlert = {
+    attack: atk,
+    icao: icao,
+    severity: Math.random() > 0.5 ? 'critical' : 'high',
+    ml_score: Math.random(),
+    timestamp: Date.now(),
+    callsign: icao + Math.floor(Math.random()*100)
+  };
+  alertData = [newAlert, ...alertData.slice(0,199)];
+  processAlerts(alertData);
+
+  // Clear fields
+  setTimeout(() => {
+    status.textContent = '';
+    status.style.color = '';
+  }, 3000);
+});
+
+// PDF Report
+document.getElementById('pdf-report').addEventListener('click', async () => {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(14);
+  doc.text('ADS-B IDS Report · DNMM Lagos', 14, 20);
+  doc.setFontSize(10);
+  doc.text(`Generated: ${new Date().toISOString()}`, 14, 30);
+  doc.text(`Total Events: ${alertData.length}`, 14, 38);
+  doc.text(`Critical: ${criticalCount} · High: ${highCount}`, 14, 46);
+  doc.text(`Session Events: ${totalEventsReceived}`, 14, 54);
+  doc.save(`adsb_ids_report_${Date.now()}.pdf`);
+});
+
+// CSV Export
+document.getElementById('csv-export').addEventListener('click', () => {
+  if (!alertData.length) return;
+  const header = 'timestamp,type,severity,ml_score,icao';
+  const rows = alertData.map(a =>
+    `${new Date(a.timestamp||Date.now()).toISOString()},${a.attack||a.type||'UNKNOWN'},${a.severity||'info'},${a.ml_score||0},${a.icao||a.callsign||'—'}`
+  );
+  const csv = [header, ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `adsb_ids_${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  // Don't trigger shortcuts while typing in a field
+  const tag = (e.target && e.target.tagName) || '';
+  const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+
+  if (e.key === 'Escape') {
+    document.getElementById('comp-modal').classList.remove('open');
+    if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+    return;
+  }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (e.key === 'f' || e.key === 'F') {
+    document.getElementById('fullscreen-btn').click();
+  }
+  if (e.key === 'p' || e.key === 'P') {
+    document.getElementById('pause-btn').click();
+  }
+  if (e.key === 't' || e.key === 'T') {
+    toggleTheme();
+  }
+  if (e.key === '+' || e.key === '=') {
+    document.getElementById('zoom-in').click();
+  }
+  if (e.key === '-') {
+    document.getElementById('zoom-out').click();
+  }
+});
+
+// ─── INIT ─────────────────────────────────────────────────
+document.getElementById('sound-toggle').checked = soundEnabled;
+applyTheme(theme, false);
+drawRadar();
+startPolling();
+
+// Uptime (fake)
+setInterval(() => {
+  const t = Math.random() * 0.002 + 99.96;
+  document.getElementById('tag-uptime').textContent = 'UPTIME ' + t.toFixed(2) + '%';
+}, 10000);
 </script>
-
 </body>
 </html>

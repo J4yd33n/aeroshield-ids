@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ADS-B IDS · Airspace Security Operations Center</title>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+// Apply saved theme before first paint (prevents a light flash in dark mode)
+(function () {
+  try {
+    var t = localStorage.getItem('adsb_theme');
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  } catch (_) {}
+})();
+</script>
 <style>
 :root {
   --bg: #e8ecf0;
@@ -31,10 +40,79 @@
   --text: #101418;
   --text2: #304050;
   --muted: #607080;
+
+  /* Theme-aware surfaces */
+  --card: #ffffff;
+  --title: #001830;
+  --hdr-a: rgba(220, 228, 236, 0.98);
+  --hdr-b: rgba(210, 220, 230, 0.98);
+  --radar-a: #d8e2ec;
+  --radar-b: #c8d4e0;
+  --radar-c: #bcc8d6;
+  --bottom: rgba(200, 212, 224, 0.92);
+  --panel-b: rgba(230, 236, 242, 0.95);
+  --head-bg: rgba(240, 244, 248, 0.5);
+  --alert-hover: #f4f8fc;
+  --hud: rgba(0, 50, 90, 0.5);
+  --hud-dim: rgba(0, 50, 90, 0.4);
+  --grid-dot: rgba(0, 80, 140, 0.08);
+  --scanline: rgba(0, 0, 0, 0.012);
+  --modal-overlay: rgba(0, 0, 0, 0.5);
+  --placeholder: rgba(96, 112, 128, 0.5);
+
   --font-mono: 'Share Tech Mono', monospace;
   --font-ui: 'Rajdhani', sans-serif;
   --font-sans: 'Inter', sans-serif;
+  color-scheme: light;
 }
+
+/* ─── DARK THEME ─── */
+:root[data-theme="dark"] {
+  --bg: #0a121a;
+  --bg2: #0e1822;
+  --bg3: #122030;
+  --bg4: #182a3c;
+  --panel: #0e1822;
+  --surface: rgba(16, 28, 40, 0.85);
+  --border: rgba(90, 170, 230, 0.16);
+  --border2: rgba(90, 170, 230, 0.28);
+  --border3: rgba(90, 170, 230, 0.42);
+  --blue: #3da5ff;
+  --blue-dim: rgba(61, 165, 255, 0.12);
+  --blue-glow: rgba(61, 165, 255, 0.3);
+  --blue-accent: #6cc0ff;
+  --green: #2ecc71;
+  --green-dim: rgba(46, 204, 113, 0.14);
+  --amber: #f0a030;
+  --amber-dim: rgba(240, 160, 48, 0.14);
+  --red: #ff4d66;
+  --red-dim: rgba(255, 77, 102, 0.14);
+  --purple: #b39dff;
+  --cyan: #3cd0d0;
+  --text: #e4eef8;
+  --text2: #a9bccd;
+  --muted: #7089a0;
+
+  --card: #101c28;
+  --title: #d6ecff;
+  --hdr-a: rgba(14, 24, 34, 0.98);
+  --hdr-b: rgba(10, 18, 26, 0.98);
+  --radar-a: #0c1925;
+  --radar-b: #08131d;
+  --radar-c: #050d15;
+  --bottom: rgba(10, 18, 26, 0.92);
+  --panel-b: rgba(10, 18, 26, 0.95);
+  --head-bg: rgba(16, 28, 40, 0.6);
+  --alert-hover: #16273a;
+  --hud: rgba(140, 200, 245, 0.6);
+  --hud-dim: rgba(140, 200, 245, 0.45);
+  --grid-dot: rgba(90, 170, 230, 0.07);
+  --scanline: rgba(255, 255, 255, 0.015);
+  --modal-overlay: rgba(0, 0, 0, 0.72);
+  --placeholder: rgba(112, 137, 160, 0.6);
+  color-scheme: dark;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
 body {
@@ -43,6 +121,7 @@ body {
   font-family: var(--font-ui);
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
+  transition: background 0.3s ease, color 0.3s ease;
 }
 
 /* ─── SCANLINE OVERLAY (very subtle) ─── */
@@ -51,7 +130,7 @@ body::before {
   position: fixed;
   inset: 0;
   background: repeating-linear-gradient(
-    0deg, transparent, transparent 2px, rgba(0,0,0,0.012) 2px, rgba(0,0,0,0.012) 4px
+    0deg, transparent, transparent 2px, var(--scanline) 2px, var(--scanline) 4px
   );
   pointer-events: none;
   z-index: 9999;
@@ -69,7 +148,7 @@ body::after {
 /* ─── HEADER ─── */
 #header {
   height: 52px;
-  background: linear-gradient(135deg, rgba(220, 228, 236, 0.98), rgba(210, 220, 230, 0.98));
+  background: linear-gradient(135deg, var(--hdr-a), var(--hdr-b));
   border-bottom: 1px solid var(--border2);
   display: flex;
   align-items: center;
@@ -99,8 +178,8 @@ body::after {
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   position: relative;
-  background: rgba(0,102,204,0.08);
-  box-shadow: 0 0 12px rgba(0,102,204,0.2);
+  background: var(--blue-dim);
+  box-shadow: 0 0 12px var(--blue-glow);
 }
 .logo-icon::before {
   content: '';
@@ -129,7 +208,7 @@ body::after {
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.18em;
-  color: #001830;
+  color: var(--title);
   text-transform: uppercase;
   text-shadow: 0 0 20px rgba(0,102,204,0.15);
 }
@@ -169,11 +248,11 @@ body::after {
   transition: all 0.4s ease;
   text-transform: uppercase;
   font-weight: 700;
-  background: white;
+  background: var(--card);
 }
-#threat-badge.LOW    { border-color: var(--green); color: var(--green); box-shadow: 0 0 10px rgba(0,122,61,0.25); background: rgba(0,122,61,0.08); }
-#threat-badge.MEDIUM { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 10px rgba(178,101,0,0.25); background: rgba(178,101,0,0.08); }
-#threat-badge.HIGH   { border-color: var(--red); color: var(--red); box-shadow: 0 0 12px rgba(204,0,34,0.3); background: rgba(204,0,34,0.08); animation: threat-pulse 1.2s ease-in-out infinite; }
+#threat-badge.LOW    { border-color: var(--green); color: var(--green); box-shadow: 0 0 10px rgba(0,122,61,0.25); background: var(--green-dim); }
+#threat-badge.MEDIUM { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 10px rgba(178,101,0,0.25); background: var(--amber-dim); }
+#threat-badge.HIGH   { border-color: var(--red); color: var(--red); box-shadow: 0 0 12px rgba(204,0,34,0.3); background: var(--red-dim); animation: threat-pulse 1.2s ease-in-out infinite; }
 #threat-badge.CRITICAL { border-color: #cc0044; color: #fff; background: #cc0044; box-shadow: 0 0 20px rgba(204,0,68,0.4); animation: threat-pulse 0.5s ease-in-out infinite; }
 @keyframes threat-pulse {
   0%,100% { opacity: 1; } 50% { opacity: 0.6; }
@@ -187,14 +266,14 @@ body::after {
   padding: 6px 14px;
   border-radius: 3px;
   border: 2px solid var(--border2);
-  background: white;
+  background: var(--card);
   color: var(--text2);
   cursor: pointer;
   transition: all 0.2s;
   text-transform: uppercase;
 }
-.h-btn:hover { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); box-shadow: 0 0 8px rgba(0,102,204,0.2); }
-.h-btn.paused { border-color: #cc5500; color: #cc5500; background: rgba(204,85,0,0.08); }
+.h-btn:hover { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); box-shadow: 0 0 8px var(--blue-glow); }
+.h-btn.paused { border-color: #cc5500; color: #e06a10; background: rgba(204,85,0,0.12); }
 .h-btn.paused:hover { box-shadow: 0 0 10px rgba(204,85,0,0.25); }
 .h-toggle { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); font-family: var(--font-mono); font-weight: 500; }
 .h-toggle input { accent-color: var(--blue); cursor: pointer; width: 16px; height: 16px; }
@@ -211,7 +290,7 @@ body::after {
 /* ─── RADAR SIDE ─── */
 #radar-wrap {
   position: relative;
-  background: radial-gradient(ellipse at center, #d8e2ec 0%, #c8d4e0 60%, #bcc8d6 100%);
+  background: radial-gradient(ellipse at center, var(--radar-a) 0%, var(--radar-b) 60%, var(--radar-c) 100%);
   border-right: 2px solid var(--border2);
   display: flex;
   flex-direction: column;
@@ -223,7 +302,7 @@ body::after {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(circle, rgba(0,80,140,0.08) 1px, transparent 1px);
+  background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
   background-size: 28px 28px;
   pointer-events: none;
 }
@@ -234,7 +313,7 @@ body::after {
   position: absolute;
   font-family: var(--font-mono);
   font-size: 10px;
-  color: rgba(0,50,90,0.5);
+  color: var(--hud);
   letter-spacing: 0.06em;
   pointer-events: none;
   z-index: 5;
@@ -251,7 +330,7 @@ body::after {
   position: absolute;
   bottom: 0; left: 0; right: 0;
   height: 46px;
-  background: rgba(200, 212, 224, 0.92);
+  background: var(--bottom);
   border-top: 2px solid var(--border);
   display: flex;
   align-items: center;
@@ -264,13 +343,13 @@ body::after {
   z-index: 5;
   font-weight: 500;
 }
-#bottom-bar label { color: rgba(0,50,90,0.6); letter-spacing: 0.08em; font-weight: 600; }
+#bottom-bar label { color: var(--hud); letter-spacing: 0.08em; font-weight: 600; }
 #replay-slider { width: 200px; accent-color: var(--blue); cursor: pointer; height: 6px; }
-#replay-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--blue); cursor: pointer; box-shadow: 0 0 8px var(--blue); border: 2px solid white; }
+#replay-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--blue); cursor: pointer; box-shadow: 0 0 8px var(--blue); border: 2px solid var(--card); }
 .zoom-grp { display: flex; align-items: center; gap: 4px; }
-.zoom-grp span { color: rgba(0,50,90,0.5); font-size: 9px; letter-spacing: 0.08em; margin-right: 2px; font-weight: 500; }
+.zoom-grp span { color: var(--hud-dim); font-size: 9px; letter-spacing: 0.08em; margin-right: 2px; font-weight: 500; }
 .zoom-grp button {
-  background: white;
+  background: var(--card);
   border: 2px solid var(--border2);
   color: var(--text);
   width: 26px; height: 26px;
@@ -286,7 +365,7 @@ body::after {
 
 /* ─── ALERTS PANEL ─── */
 #alerts-panel {
-  background: linear-gradient(180deg, var(--panel) 0%, rgba(230, 236, 242, 0.95) 100%);
+  background: linear-gradient(180deg, var(--panel) 0%, var(--panel-b) 100%);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -309,7 +388,7 @@ body::after {
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
-  background: rgba(240, 244, 248, 0.5);
+  background: var(--head-bg);
 }
 .section-title {
   font-family: var(--font-mono);
@@ -339,7 +418,7 @@ body::after {
   flex-shrink: 0;
 }
 .stat-chip {
-  background: white;
+  background: var(--card);
   border: 2px solid var(--border);
   border-radius: 4px;
   padding: 7px 6px;
@@ -378,7 +457,7 @@ body::after {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(240, 244, 248, 0.3);
+  background: var(--head-bg);
 }
 .mitre-tag {
   font-family: var(--font-mono);
@@ -387,15 +466,15 @@ body::after {
   border-radius: 2px;
   border: 1.5px solid var(--border);
   color: var(--text2);
-  background: white;
+  background: var(--card);
   letter-spacing: 0.05em;
   white-space: nowrap;
   font-weight: 500;
 }
-.mitre-tag.active { 
-  border-color: var(--purple); 
-  color: var(--purple); 
-  background: rgba(106, 61, 184, 0.08);
+.mitre-tag.active {
+  border-color: var(--purple);
+  color: var(--purple);
+  background: rgba(106, 61, 184, 0.10);
   box-shadow: 0 0 6px rgba(106, 61, 184, 0.2);
   font-weight: 700;
 }
@@ -410,7 +489,7 @@ body::after {
   height: 36px;
   display: block;
   border-radius: 3px;
-  background: white;
+  background: var(--card);
   border: 2px solid var(--border);
 }
 #spark-label {
@@ -434,7 +513,7 @@ body::after {
   font-weight: 500;
 }
 #severity-filter {
-  background: white;
+  background: var(--card);
   color: var(--text);
   border: 2px solid var(--border2);
   border-radius: 3px;
@@ -445,7 +524,7 @@ body::after {
 }
 .filter-search {
   flex: 1;
-  background: white;
+  background: var(--card);
   border: 2px solid var(--border2);
   border-radius: 3px;
   color: var(--text);
@@ -459,14 +538,14 @@ body::after {
   margin-left: auto;
   font-family: var(--font-mono);
   font-size: 8px;
-  color: rgba(96, 112, 128, 0.5);
+  color: var(--placeholder);
   letter-spacing: 0.05em;
 }
 
 /* Inject box */
 #inject-box {
   margin: 0 14px 8px;
-  background: white;
+  background: var(--card);
   border: 2px solid var(--border);
   border-radius: 4px;
   padding: 8px 10px;
@@ -494,8 +573,8 @@ body::after {
   font-size: 11px;
   padding: 4px 8px;
 }
-.inject-row input::placeholder { color: rgba(96, 112, 128, 0.5); }
-.inject-row input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 8px rgba(0,102,204,0.2); }
+.inject-row input::placeholder { color: var(--placeholder); }
+.inject-row input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 8px var(--blue-glow); }
 .inject-btn {
   width: 100%;
   padding: 6px;
@@ -511,7 +590,7 @@ body::after {
   text-transform: uppercase;
   font-weight: 700;
 }
-.inject-btn:hover { background: rgba(0,102,204,0.25); box-shadow: 0 0 12px rgba(0,102,204,0.25); }
+.inject-btn:hover { background: rgba(0,102,204,0.25); box-shadow: 0 0 12px var(--blue-glow); }
 #attack-status {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -533,7 +612,7 @@ body::after {
 #alerts-scroll::-webkit-scrollbar-track { background: transparent; }
 
 .alert {
-  background: white;
+  background: var(--card);
   border: 2px solid var(--border);
   border-left: 4px solid var(--muted);
   border-radius: 4px;
@@ -546,15 +625,15 @@ body::after {
   backdrop-filter: blur(4px);
   box-shadow: 0 1px 2px rgba(0,0,0,0.03);
 }
-.alert:hover { background: #f4f8fc; border-color: var(--border3); transform: translateX(2px); }
+.alert:hover { background: var(--alert-hover); border-color: var(--border3); transform: translateX(2px); }
 @keyframes alert-in {
   from { opacity: 0; transform: translateX(16px); }
   to   { opacity: 1; transform: translateX(0); }
 }
-.alert.critical { border-left-color: var(--red); background: rgba(204,0,34,0.03); }
-.alert.critical:hover { background: rgba(204,0,34,0.06); }
+.alert.critical { border-left-color: var(--red); background: var(--red-dim); }
+.alert.critical:hover { background: var(--red-dim); }
 .alert.high     { border-left-color: var(--amber); }
-.alert.high:hover { background: rgba(178,101,0,0.05); }
+.alert.high:hover { background: var(--amber-dim); }
 .alert.medium   { border-left-color: #b08000; }
 .alert.low      { border-left-color: var(--green); }
 
@@ -569,7 +648,7 @@ body::after {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #101418;
+  color: var(--text);
 }
 .al-sev {
   font-family: var(--font-mono);
@@ -583,6 +662,7 @@ body::after {
 .al-sev.high     { background: rgba(178,101,0,0.12); color: var(--amber); border: 1.5px solid rgba(178,101,0,0.3); }
 .al-sev.medium   { background: rgba(176,128,0,0.1);  color: #806000; border: 1.5px solid rgba(176,128,0,0.3); }
 .al-sev.low      { background: rgba(0,122,61,0.1); color: var(--green); border: 1.5px solid rgba(0,122,61,0.3); }
+:root[data-theme="dark"] .al-sev.medium { color: #e0b840; }
 .al-meta {
   display: flex;
   justify-content: space-between;
@@ -604,11 +684,11 @@ body::after {
   display: flex;
   gap: 6px;
   flex-shrink: 0;
-  background: rgba(240, 244, 248, 0.5);
+  background: var(--head-bg);
 }
 .act-btn {
   flex: 1;
-  background: white;
+  background: var(--card);
   border: 2px solid var(--border2);
   border-radius: 3px;
   color: var(--text2);
@@ -623,7 +703,7 @@ body::after {
   backdrop-filter: blur(4px);
   font-weight: 600;
 }
-.act-btn:hover { background: var(--blue-dim); color: var(--blue); border-color: var(--blue); box-shadow: 0 0 8px rgba(0,102,204,0.15); }
+.act-btn:hover { background: var(--blue-dim); color: var(--blue); border-color: var(--blue); box-shadow: 0 0 8px var(--blue-glow); }
 .act-btn.danger:hover { background: var(--red-dim); color: var(--red); border-color: var(--red); box-shadow: 0 0 8px rgba(204,0,34,0.15); }
 
 /* ─── COMPLIANCE MODAL ─── */
@@ -631,7 +711,7 @@ body::after {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.5);
+  background: var(--modal-overlay);
   justify-content: center;
   align-items: center;
   z-index: 100;
@@ -639,7 +719,7 @@ body::after {
 }
 #comp-modal.open { display: flex; }
 #comp-content {
-  background: white;
+  background: var(--card);
   border: 2px solid var(--border3);
   border-radius: 8px;
   padding: 28px 32px;
@@ -723,6 +803,7 @@ body::after {
     <span id="threat-badge">THREAT: STABLE</span>
     <span id="clock">--:--:-- UTC+1</span>
     <label class="h-toggle"><input type="checkbox" id="sound-toggle" checked>Alarm</label>
+    <button class="h-btn" id="theme-btn" title="Switch between light and dark mode (T)" aria-label="Toggle light/dark mode">☾ DARK</button>
     <button class="h-btn" id="pause-btn">⏸ PAUSE</button>
     <button class="h-btn" id="fullscreen-btn">⛶</button>
   </div>
@@ -748,7 +829,7 @@ body::after {
     </div>
     <div class="radar-hud hud-br">
       <span class="hud-line" id="hud-threats-label">THREATS: 0</span>
-      <span class="hud-line" id="hud-ml-label">ML CONF: —</span>
+      <span class="hud-line" id="hud-ml-label">AVG ANOMALY: —</span>
     </div>
 
     <canvas id="radar"></canvas>
@@ -761,8 +842,8 @@ body::after {
         <button id="zoom-out">–</button>
         <button id="zoom-in">+</button>
       </div>
-      <span style="margin-left:auto;font-size:10px;color:rgba(0,50,90,0.4)">
-        [F] FULL · [P] PAUSE · [+/-] ZOOM · [ESC] MODAL
+      <span style="margin-left:auto;font-size:10px;color:var(--hud-dim)">
+        [F] FULL · [P] PAUSE · [T] THEME · [+/-] ZOOM · [ESC] MODAL
       </span>
     </div>
   </div>
@@ -828,7 +909,7 @@ body::after {
     <div id="inject-box">
       <div class="inject-title">⚡ Inject Test Event (Simulation)</div>
       <div class="inject-row">
-        <input id="attack-type" placeholder="Type e.g. ADS_B_SPOOFING">
+        <input id="attack-type" placeholder="e.g. GHOST_AIRCRAFT">
       </div>
       <div class="inject-row">
         <input id="attack-icao" placeholder="ICAO (optional) e.g. 5N-SER">
@@ -856,34 +937,35 @@ body::after {
   <div id="comp-content">
     <button id="comp-close">✕</button>
     <h2>ADS-B Cybersecurity — Airspace SOC</h2>
-    <p>Real-time intrusion detection for ADS-B transmissions over Nigerian airspace. ADS-B is inherently unauthenticated and unencrypted — this IDS platform detects and classifies attacks before they endanger lives.</p>
+    <p>AeroShield IDS is a simulation-based prototype for monitoring ADS-B traffic over a simulated Nigerian airspace environment. It combines explainable protocol and flight-behaviour rules with an Isolation Forest anomaly-scoring layer to surface suspicious events for analyst review. It has not been validated for operational air traffic control use.</p>
     <h3>Why This Matters</h3>
     <ul>
       <li>ADS-B is unencrypted and unauthenticated — anyone with an SDR can inject false targets.</li>
       <li>Ghost plane attacks can cause TCAS alerts, near-midair collisions, and controller overload.</li>
       <li>Position spoofing can hide real aircraft from both radar and ATC simultaneously.</li>
-      <li>This IDS scores each event using ML-based anomaly detection to triage threats in <strong>&lt;200ms</strong>.</li>
+      <li>A hybrid detection pipeline combines protocol and flight-behaviour rules with anomaly scoring to support security event triage.</li>
       <li>Integration with <strong>MITRE ATT&CK</strong> framework for standardized threat classification.</li>
     </ul>
-    <h3>Compliance & Standards</h3>
+    <h3>Reference Frameworks & Standards</h3>
+    <p>These references inform the project's security context. Their inclusion does not constitute certification, regulatory approval, or a formal compliance assessment.</p>
     <ul>
-      <li><strong>ICAO Annex 11 & Doc 10084</strong> — CNS/ATM cyber protection framework</li>
-      <li><strong>EUROCAE ED-202A</strong> — Airworthiness security for ADS-B systems</li>
-      <li><strong>NIST SP 800-94</strong> — Guide to Intrusion Detection and Prevention Systems</li>
-      <li><strong>NCAA Nigeria Cybersecurity Policy</strong> — ATM systems protection mandate</li>
-      <li><strong>ISO/IEC 27001</strong> — Information security management alignment</li>
+      <li><strong>ICAO Annex 11 & Doc 10084</strong> ? Aviation and CNS/ATM security reference material</li>
+      <li><strong>EUROCAE ED-202A</strong> ? Aviation systems security engineering reference</li>
+      <li><strong>NIST SP 800-94</strong> ? Intrusion detection and prevention systems guidance</li>
+      <li><strong>ISO/IEC 27001</strong> ? Information security management reference</li>
+      <li><strong>MITRE ATT&CK</strong> ? Reference taxonomy for describing adversary techniques</li>
     </ul>
-    <h3>Attack Types Detected</h3>
+    <h3>Simulated Attack Scenarios</h3>
+    <p>The following scenarios are generated by the simulator and evaluated by the prototype detector.</p>
     <ul>
-      <li><strong>ADS_B_SPOOFING</strong> — False position broadcasts (MITRE T1583.001)</li>
-      <li><strong>GHOST_AIRCRAFT</strong> — Fabricated flight targets (MITRE T1565.002)</li>
-      <li><strong>POSITION_MANIPULATION</strong> — Drift/jump anomalies (MITRE T1565.001)</li>
-      <li><strong>REPLAY_ATTACK</strong> — Replayed historical ADS-B frames</li>
-      <li><strong>FLOODING</strong> — Message rate anomaly / DoS (MITRE T1498)</li>
-      <li><strong>IDENTITY_THEFT</strong> — ICAO address reuse / hijack (MITRE T1584.002)</li>
+      <li><strong>GHOST_AIRCRAFT</strong> ? Unexpected or fabricated aircraft track</li>
+      <li><strong>POSITION_SPOOFING</strong> ? Implausible aircraft position or movement changes</li>
+      <li><strong>ICAO_DUPLICATION</strong> ? Conflicting aircraft transmissions using the same ICAO address</li>
+      <li><strong>REPLAY_ATTACK</strong> ? Repeated or replayed ADS-B message patterns</li>
+      <li><strong>MESSAGE_FLOODING</strong> ? Abnormally high message transmission rate</li>
     </ul>
     <p style="margin-top:16px;color:var(--muted);font-size:11px;font-family:var(--font-mono);font-weight:500">
-      DASHBOARD BUILD: ADS-B IDS v3 · DNMM · LAGOS · NAMA
+      PROTOTYPE BUILD: AEROSHIELD IDS | DNMM SIMULATION | LAGOS, NIGERIA
     </p>
   </div>
 </div>
@@ -895,6 +977,70 @@ body::after {
 const BASE_URL = window.location.origin;
 const STORAGE_SOUND = 'adsb_sound';
 const STORAGE_AUTO  = 'adsb_auto';
+const STORAGE_THEME = 'adsb_theme';
+
+// ─── THEME ────────────────────────────────────────────────
+// Canvas colours can't use CSS variables, so each theme has a palette here.
+const PALETTES = {
+  light: {
+    bg: ['#dce8f4', '#d0dce8', '#c4d0dc'],
+    ink: '0,50,90',            // rings, azimuth lines, labels (rgb)
+    sweep: '0,60,120',         // sweep line / trail (rgb)
+    sweepTrail: '0,80,160',
+    center: '#003366',
+    blip: '#003366',
+    threat: '#cc0022',
+    threatRgb: '180,0,30',
+    trailRgb: '0,60,120',
+    label: '#003366',
+    threatLabel: '#990022',
+    sparkBg: '#ffffff',
+    sparkLine: '#0066cc',
+    sparkRgb: '0,102,204'
+  },
+  dark: {
+    bg: ['#0c1925', '#08131d', '#050d15'],
+    ink: '140,200,245',
+    sweep: '80,220,255',
+    sweepTrail: '60,200,255',
+    center: '#6cd0ff',
+    blip: '#5fd0ff',
+    threat: '#ff4d66',
+    threatRgb: '255,77,102',
+    trailRgb: '95,208,255',
+    label: '#a8e4ff',
+    threatLabel: '#ff8fa0',
+    sparkBg: '#101c28',
+    sparkLine: '#3da5ff',
+    sparkRgb: '61,165,255'
+  }
+};
+
+let theme = 'light';
+try { theme = localStorage.getItem(STORAGE_THEME) === 'dark' ? 'dark' : 'light'; } catch (_) {}
+const pal = () => PALETTES[theme];
+
+function applyTheme(t, persist) {
+  theme = t === 'dark' ? 'dark' : 'light';
+  if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+
+  const btn = document.getElementById('theme-btn');
+  if (btn) {
+    // Button shows the mode you will switch TO
+    btn.textContent = theme === 'dark' ? '☀ LIGHT' : '☾ DARK';
+    btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+  }
+  if (persist) {
+    try { localStorage.setItem(STORAGE_THEME, theme); } catch (_) {}
+  }
+  // Sparkline is only redrawn on new data, so repaint it now
+  if (typeof drawSparkline === 'function') drawSparkline();
+}
+
+function toggleTheme() {
+  applyTheme(theme === 'dark' ? 'light' : 'dark', true);
+}
 
 // ─── STATE ────────────────────────────────────────────────
 let zoomLevel   = 1.0;
@@ -928,12 +1074,11 @@ const planes = [
 
 // Attack type descriptions for richer display
 const ATTACK_INFO = {
-  'ADS_B_SPOOFING':        { mitre: 'T1583.001', desc: 'False position broadcast' },
-  'GHOST_AIRCRAFT':        { mitre: 'T1565.002', desc: 'Fabricated flight target' },
-  'POSITION_MANIPULATION': { mitre: 'T1565.001', desc: 'Drift/jump anomaly' },
-  'REPLAY_ATTACK':         { mitre: 'T1005',     desc: 'Replayed historical frames' },
-  'FLOODING':              { mitre: 'T1498',     desc: 'Message rate anomaly' },
-  'IDENTITY_THEFT':        { mitre: 'T1584.002', desc: 'ICAO address reuse' },
+  'GHOST_AIRCRAFT':   { desc: 'Unexpected or fabricated aircraft track' },
+  'POSITION_SPOOFING': { desc: 'Implausible aircraft position or movement changes' },
+  'ICAO_DUPLICATION': { desc: 'Conflicting transmissions using the same ICAO address' },
+  'REPLAY_ATTACK':    { desc: 'Repeated or replayed ADS-B message patterns' },
+  'MESSAGE_FLOODING': { desc: 'Abnormally high message transmission rate' },
 };
 
 // ─── CANVAS SETUP ─────────────────────────────────────────
@@ -956,30 +1101,31 @@ const MXR = () => Math.min(CX(), CY()) * 0.88 / zoomLevel;
 
 // ─── RADAR DRAW ───────────────────────────────────────────
 function drawRadar() {
+  const P = pal();
   const W = canvas.width, H = canvas.height;
   const cx = CX(), cy = CY(), mr = MXR();
 
   ctx.clearRect(0, 0, W, H);
 
-  // Background — light, high contrast
+  // Background
   const radBg = ctx.createRadialGradient(cx,cy,0, cx,cy,mr*1.4);
-  radBg.addColorStop(0,   '#dce8f4');
-  radBg.addColorStop(0.5, '#d0dce8');
-  radBg.addColorStop(1,   '#c4d0dc');
+  radBg.addColorStop(0,   P.bg[0]);
+  radBg.addColorStop(0.5, P.bg[1]);
+  radBg.addColorStop(1,   P.bg[2]);
   ctx.fillStyle = radBg;
   ctx.fillRect(0,0,W,H);
 
-  // Range rings — dark & bold for projector
+  // Range rings
   for (let i = 1; i <= 6; i++) {
     const r = mr * (i / 6);
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI*2);
-    ctx.strokeStyle = i === 6 ? 'rgba(0,50,90,0.35)' : 'rgba(0,50,90,0.15)';
+    ctx.strokeStyle = i === 6 ? `rgba(${P.ink},0.35)` : `rgba(${P.ink},0.15)`;
     ctx.lineWidth = i === 6 ? 1.2 : 0.6;
     ctx.stroke();
 
     const nm = Math.round(42 * i);
-    ctx.fillStyle = 'rgba(0,50,90,0.5)';
+    ctx.fillStyle = `rgba(${P.ink},0.5)`;
     ctx.font = 'bold 8px "Share Tech Mono", monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -992,14 +1138,14 @@ function drawRadar() {
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + mr * Math.cos(a), cy + mr * Math.sin(a));
-    ctx.strokeStyle = 'rgba(0,50,90,0.08)';
+    ctx.strokeStyle = `rgba(${P.ink},0.08)`;
     ctx.lineWidth = 0.6;
     ctx.stroke();
 
     const deg = ((i / 12) * 360).toFixed(0).padStart(3, '0') + '°';
     const lx = cx + (mr + 16) * Math.cos(a);
     const ly = cy + (mr + 16) * Math.sin(a);
-    ctx.fillStyle = 'rgba(0,50,90,0.4)';
+    ctx.fillStyle = `rgba(${P.ink},0.4)`;
     ctx.font = 'bold 8px "Share Tech Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1007,45 +1153,46 @@ function drawRadar() {
   }
 
   // Sweep trail (fading arc)
+  const trailBoost = theme === 'dark' ? 1.6 : 1;
   for (let t = 0; t < 12; t++) {
     const ta = sweepAngle - (t / 12) * (Math.PI / 3);
-    const alpha = (1 - t/12) * 0.10;
+    const alpha = (1 - t/12) * 0.10 * trailBoost;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, mr, ta - 0.03, ta + 0.03);
     ctx.closePath();
-    ctx.fillStyle = `rgba(0,80,160,${alpha})`;
+    ctx.fillStyle = `rgba(${P.sweepTrail},${alpha})`;
     ctx.fill();
   }
 
-  // Active sweep line — bold for projector
+  // Active sweep line
   const ex = cx + mr * Math.cos(sweepAngle);
   const ey = cy + mr * Math.sin(sweepAngle);
   ctx.beginPath();
   ctx.moveTo(cx, cy);
   ctx.lineTo(ex, ey);
-  ctx.strokeStyle = 'rgba(0,60,120,0.8)';
+  ctx.strokeStyle = `rgba(${P.sweep},0.8)`;
   ctx.lineWidth = 2.5;
   ctx.shadowBlur = 12;
-  ctx.shadowColor = 'rgba(0,60,120,0.5)';
+  ctx.shadowColor = `rgba(${P.sweep},0.5)`;
   ctx.stroke();
   ctx.shadowBlur = 0;
 
   // Sweep endpoint glow
   ctx.beginPath();
   ctx.arc(ex, ey, 5, 0, Math.PI*2);
-  ctx.fillStyle = 'rgba(0,60,120,0.6)';
+  ctx.fillStyle = `rgba(${P.sweep},0.6)`;
   ctx.shadowBlur = 15;
-  ctx.shadowColor = 'rgba(0,60,120,0.7)';
+  ctx.shadowColor = `rgba(${P.sweep},0.7)`;
   ctx.fill();
   ctx.shadowBlur = 0;
 
   // Center dot
   ctx.beginPath();
   ctx.arc(cx, cy, 4, 0, Math.PI*2);
-  ctx.fillStyle = '#003366';
+  ctx.fillStyle = P.center;
   ctx.shadowBlur = 12;
-  ctx.shadowColor = 'rgba(0,51,102,0.6)';
+  ctx.shadowColor = P.center;
   ctx.fill();
   ctx.shadowBlur = 0;
 
@@ -1053,7 +1200,7 @@ function drawRadar() {
   ctx.beginPath();
   ctx.moveTo(cx - 12, cy);
   ctx.lineTo(cx + 12, cy);
-  ctx.strokeStyle = 'rgba(0,50,90,0.12)';
+  ctx.strokeStyle = `rgba(${P.ink},0.12)`;
   ctx.lineWidth = 0.8;
   ctx.stroke();
   ctx.beginPath();
@@ -1077,8 +1224,8 @@ function drawRadar() {
         ctx.beginPath();
         ctx.arc(tpx, tpy, 2, 0, Math.PI*2);
         ctx.fillStyle = p.threat
-          ? `rgba(180,0,30,${alpha})`
-          : `rgba(0,60,120,${alpha})`;
+          ? `rgba(${P.threatRgb},${alpha})`
+          : `rgba(${P.trailRgb},${alpha})`;
         ctx.fill();
       });
     }
@@ -1090,7 +1237,7 @@ function drawRadar() {
     ctx.beginPath();
     ctx.moveTo(px, py);
     ctx.lineTo(hvx, hvy);
-    ctx.strokeStyle = p.threat ? 'rgba(180,0,30,0.5)' : 'rgba(0,60,120,0.35)';
+    ctx.strokeStyle = p.threat ? `rgba(${P.threatRgb},0.5)` : `rgba(${P.trailRgb},0.4)`;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
@@ -1099,13 +1246,13 @@ function drawRadar() {
       const pulse = 14 + Math.sin(Date.now()/250)*5;
       ctx.beginPath();
       ctx.arc(px, py, pulse, 0, Math.PI*2);
-      ctx.strokeStyle = `rgba(180,0,30,${0.4 + Math.sin(Date.now()/250)*0.25})`;
+      ctx.strokeStyle = `rgba(${P.threatRgb},${0.4 + Math.sin(Date.now()/250)*0.25})`;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
-    // Plane blip — larger, bolder for projector
-    const blipColor = p.threat ? '#cc0022' : '#003366';
+    // Plane blip
+    const blipColor = p.threat ? P.threat : P.blip;
     const blipSize = p.threat ? 7 : 5;
     ctx.beginPath();
     ctx.arc(px, py, blipSize, 0, Math.PI*2);
@@ -1123,7 +1270,7 @@ function drawRadar() {
       ctx.font = 'bold 10px "Share Tech Mono", monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillStyle = p.threat ? '#990022' : '#003366';
+      ctx.fillStyle = p.threat ? P.threatLabel : P.label;
       ctx.shadowBlur = 0;
       ctx.fillText(p.call + ' ' + p.alt, px + 9, py - 13);
     }
@@ -1178,13 +1325,17 @@ updateClock();
 
 // ─── ALERTS PROCESSING ────────────────────────────────────
 function processAlerts(data) {
+  if (!Array.isArray(data)) return;
+
   alertData = data;
-  const newAlerts = data.filter(a =>
-    !lastAlerts.some(la =>
-      la.timestamp === a.timestamp &&
-      (la.attack || la.type) === (a.attack || a.type)
-    )
+
+  const previousIds = new Set(
+    lastAlerts.map(a => String(a.id))
   );
+  const newAlerts = data.filter(
+    a => !previousIds.has(String(a.id))
+  );
+
   lastAlerts = data;
 
   if (newAlerts.length) {
@@ -1192,62 +1343,105 @@ function processAlerts(data) {
   }
 
   updateStats(data);
-  updateSparkline(data.length);
+  updateSparkline(newAlerts.length);
   renderAlerts(data);
 
-  // Mark threat planes based on critical alerts
-  const crits = data.filter(a => (a.severity||'').toLowerCase() === 'critical');
+  // Mark threat planes based on critical incidents.
+  const crits = data.filter(
+    a => (a.severity || '').toLowerCase() === 'critical'
+  );
   threatCount = crits.length;
-  planes.forEach((p, i) => { p.threat = i < Math.min(crits.length, planes.length); });
+  planes.forEach((p, i) => {
+    p.threat = i < Math.min(crits.length, planes.length);
+  });
 
-  // ML confidence display
-  if (data.length) {
-    const avgScore = data.reduce((s,a) => s + Number(a.ml_score||0), 0) / data.length;
-    document.getElementById('hud-ml-label').textContent = 'ML CONF: ' + (avgScore*100).toFixed(1) + '%';
-  }
+  // Show the average anomaly score, not a confidence percentage.
+  const scores = data
+    .map(a => Number(a.ml_score))
+    .filter(Number.isFinite);
+
+  const avgScore = scores.length
+    ? scores.reduce((sum, score) => sum + score, 0) / scores.length
+    : null;
+
+  document.getElementById('hud-ml-label').textContent =
+    avgScore === null
+      ? 'ANOMALY: N/A'
+      : 'AVG ANOMALY: ' + avgScore.toFixed(3);
 
   if (newAlerts.length && soundEnabled) {
-    document.getElementById('alert-audio').play().catch(()=>{});
+    document.getElementById('alert-audio').play().catch(() => {});
   }
 }
 
-// ─── POLLING / SSE ────────────────────────────────────────
+// ??? INCIDENT POLLING / SSE ?????????????????????????????????
 async function pollOnce() {
   try {
-    const r = await fetch(BASE_URL + '/alerts');
+    const r = await fetch(BASE_URL + '/security/incidents');
     if (!r.ok) return;
     processAlerts(await r.json());
   } catch (_) {}
 }
+
 function startPolling() {
   if (pollTimer) return;
   pollOnce();
   pollTimer = setInterval(pollOnce, 1500);
 }
+
 function stopPolling() {
-  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
 }
+
 function startSSE() {
-  if (!window.EventSource) { startPolling(); return; }
-  if (eventSource) { eventSource.close(); eventSource = null; }
-  eventSource = new EventSource(BASE_URL + '/alerts/stream');
+  if (!window.EventSource) {
+    startPolling();
+    return;
+  }
+
+  if (eventSource) {
+    eventSource.close();
+    eventSource = null;
+  }
+
+  eventSource = new EventSource(BASE_URL + '/security/incidents/stream');
+
   eventSource.onmessage = ev => {
-    try { processAlerts(JSON.parse(ev.data)); } catch (_) {}
+    try {
+      const payload = JSON.parse(ev.data);
+      processAlerts(payload.incidents);
+    } catch (_) {}
   };
+
   eventSource.onerror = () => {
-    if (eventSource) { eventSource.close(); eventSource = null; }
+    if (eventSource) {
+      eventSource.close();
+      eventSource = null;
+    }
     startPolling();
   };
 }
+
 function stopSSE() {
-  if (eventSource) { eventSource.close(); eventSource = null; }
-}
-function applyRefreshState() {
-  if (autoRefresh) { stopPolling(); startSSE(); }
-  else { stopSSE(); stopPolling(); }
+  if (eventSource) {
+    eventSource.close();
+    eventSource = null;
+  }
 }
 
-// ─── HEALTH CHECK ─────────────────────────────────────────
+function applyRefreshState() {
+  if (autoRefresh) {
+    stopPolling();
+    startSSE();
+  } else {
+    stopSSE();
+    stopPolling();
+  }
+}
+
 async function checkHealth() {
   const el = document.getElementById('ids-status');
   const chip = document.getElementById('chip-ids');
@@ -1292,9 +1486,7 @@ function updateStats(data) {
 
   // Threat badge
   const badge = document.getElementById('threat-badge');
-  const labels = ['LOW','MEDIUM','HIGH','CRITICAL'];
   const threatLevel = crit > 2 ? 'CRITICAL' : crit > 0 ? 'HIGH' : high > 2 ? 'MEDIUM' : 'LOW';
-  const idx = ['LOW','MEDIUM','HIGH','CRITICAL'].indexOf(threatLevel);
   document.getElementById('sc-total').textContent = data.length;
   badge.textContent = 'THREAT: ' + threatLevel;
   badge.className = threatLevel;
@@ -1302,51 +1494,55 @@ function updateStats(data) {
 
 // ─── SPARKLINE ────────────────────────────────────────────
 function updateSparkline(alertCount) {
-  const canvas = document.getElementById('alert-sparkline');
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-
   alertRateHist.push(alertCount);
   if (alertRateHist.length > 60) alertRateHist.shift();
+  drawSparkline();
+}
 
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, W, H);
+function drawSparkline() {
+  const P = pal();
+  const sc = document.getElementById('alert-sparkline');
+  const sctx = sc.getContext('2d');
+  const W = sc.width, H = sc.height;
+
+  sctx.clearRect(0, 0, W, H);
+  sctx.fillStyle = P.sparkBg;
+  sctx.fillRect(0, 0, W, H);
 
   if (alertRateHist.length < 2) {
-    ctx.fillStyle = '#0066cc';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('—', W/2, H/2+4);
+    sctx.fillStyle = P.sparkLine;
+    sctx.font = 'bold 10px monospace';
+    sctx.textAlign = 'center';
+    sctx.fillText('—', W/2, H/2+4);
     return;
   }
 
   const maxV = Math.max(...alertRateHist, 1);
   const gap = W / (alertRateHist.length - 1);
 
-  ctx.beginPath();
+  sctx.beginPath();
   alertRateHist.forEach((v,i) => {
     const x = i * gap;
     const y = H - (v / maxV) * (H - 4) - 2;
-    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    i === 0 ? sctx.moveTo(x, y) : sctx.lineTo(x, y);
   });
-  ctx.strokeStyle = '#0066cc';
-  ctx.lineWidth = 2.5;
-  ctx.shadowBlur = 4;
-  ctx.shadowColor = 'rgba(0,102,204,0.3)';
-  ctx.stroke();
-  ctx.shadowBlur = 0;
+  sctx.strokeStyle = P.sparkLine;
+  sctx.lineWidth = 2.5;
+  sctx.shadowBlur = 4;
+  sctx.shadowColor = `rgba(${P.sparkRgb},0.3)`;
+  sctx.stroke();
+  sctx.shadowBlur = 0;
 
   // Fill below line
   const lastIdx = alertRateHist.length - 1;
-  ctx.lineTo(lastIdx * gap, H);
-  ctx.lineTo(0, H);
-  ctx.closePath();
-  const grad = ctx.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0, 'rgba(0,102,204,0.12)');
-  grad.addColorStop(1, 'rgba(0,102,204,0.02)');
-  ctx.fillStyle = grad;
-  ctx.fill();
+  sctx.lineTo(lastIdx * gap, H);
+  sctx.lineTo(0, H);
+  sctx.closePath();
+  const grad = sctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0, `rgba(${P.sparkRgb},0.18)`);
+  grad.addColorStop(1, `rgba(${P.sparkRgb},0.02)`);
+  sctx.fillStyle = grad;
+  sctx.fill();
 
   // Label
   const recent = alertRateHist.slice(-5).reduce((a,b)=>a+b,0)/5;
@@ -1356,50 +1552,84 @@ function updateSparkline(alertCount) {
 }
 
 // ─── RENDER ALERTS ────────────────────────────────────────
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+}
+
 function renderAlerts(data) {
   const list = document.getElementById('alerts-list');
   const sev = document.getElementById('severity-filter').value;
   const search = document.getElementById('search-filter').value.toLowerCase();
 
   const filtered = data.filter(a => {
-    const s = (a.severity||'').toLowerCase();
+    const s = (a.severity || '').toLowerCase();
     if (sev !== 'all' && s !== sev) return false;
+
     if (search) {
-      const t = (a.attack||a.type||'').toLowerCase();
-      const i = (a.icao||a.callsign||'').toLowerCase();
-      if (!t.includes(search) && !i.includes(search)) return false;
+      const t = (a.attack || a.type || '').toLowerCase();
+      const i = (a.icao || a.callsign || '').toLowerCase();
+      const reason = (a.reason || '').toLowerCase();
+
+      if (!t.includes(search) && !i.includes(search) &&
+          !reason.includes(search)) return false;
     }
+
     return true;
   });
 
   if (!filtered.length) {
-    list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);font-family:var(--font-mono);font-size:11px;font-weight:500">◉ No security events<br>Airspace nominal</div>';
+    list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);font-family:var(--font-mono);font-size:11px;font-weight:500">No security incidents<br>Airspace nominal</div>';
     return;
   }
 
   list.innerHTML = filtered.slice(0, 100).map(a => {
-    const sev = (a.severity||'info').toLowerCase();
+    const severity = (a.severity || 'info').toLowerCase();
+    const safeSeverity = ['low', 'medium', 'high', 'critical'].includes(severity)
+      ? severity : 'low';
+
     const attackType = a.attack || a.type || 'UNKNOWN';
     const info = ATTACK_INFO[attackType] || {};
-    const mlScore = a.ml_score !== undefined ? (Number(a.ml_score)*100).toFixed(0) : '—';
-    return `<div class="alert ${sev}">
+    const aircraft = a.icao || a.callsign || '?';
+    const evidenceCount = Number(a.evidence_count) || 1;
+    const score = Number(a.ml_score);
+    const anomaly = Number.isFinite(score) ? score.toFixed(3) : '?';
+    const reason = a.reason || info.desc || 'No detection explanation available';
+    const timestamp = new Date(a.timestamp || Date.now())
+      .toLocaleTimeString('en-GB', {timeZone: 'Africa/Lagos'});
+
+    return `<div class="alert ${safeSeverity}">
       <div class="al-top">
-        <span class="al-type">${attackType}</span>
-        <span class="al-sev ${sev}">${sev.toUpperCase()}</span>
+        <span class="al-type">${escapeHtml(attackType)}</span>
+        <span class="al-sev ${safeSeverity}">${safeSeverity.toUpperCase()}</span>
       </div>
       <div class="al-meta">
-        <span>${a.icao || a.callsign || '—'} · ${info.desc || ''}</span>
-        <span class="al-score">ML ${mlScore}%</span>
+        <span>${escapeHtml(aircraft)}</span>
+        <span>${evidenceCount} detection${evidenceCount === 1 ? '' : 's'}</span>
       </div>
-      <div class="al-meta" style="margin-top:2px">
-        <span>${new Date(a.timestamp || Date.now()).toLocaleTimeString('en-GB', {timeZone:'Africa/Lagos'})}</span>
-        <span class="al-mitre">${info.mitre || ''}</span>
+      <div class="al-meta" style="margin-top:4px">
+        <span class="al-score">ANOMALY ${anomaly}</span>
+        <span class="al-mitre">${escapeHtml(info.mitre || '')}</span>
+      </div>
+      <div class="al-meta" style="margin-top:4px">
+        <span>${escapeHtml(reason)}</span>
+      </div>
+      <div class="al-meta" style="margin-top:4px">
+        <span>${escapeHtml(timestamp)}</span>
       </div>
     </div>`;
   }).join('');
 }
 
 // ─── EVENT HANDLERS ───────────────────────────────────────
+
+// Theme toggle
+document.getElementById('theme-btn').addEventListener('click', toggleTheme);
 
 // Pause
 document.getElementById('pause-btn').addEventListener('click', function() {
@@ -1461,31 +1691,61 @@ document.getElementById('replay-slider').addEventListener('input', function() {
   }
 });
 
-// Inject attack
-document.getElementById('attack-send').addEventListener('click', () => {
-  const atk = document.getElementById('attack-type').value.trim() || 'ADS_B_SPOOFING';
-  const icao = document.getElementById('attack-icao').value.trim() || 'TEST-ICAO';
+// Inject a real attack scenario through the backend API.
+document.getElementById('attack-send').addEventListener('click', async () => {
+  const atk = document.getElementById('attack-type').value.trim().toUpperCase()
+    || 'GHOST_AIRCRAFT';
+  const icao = document.getElementById('attack-icao').value.trim();
   const status = document.getElementById('attack-status');
-  status.textContent = `⚡ Injected: ${atk} (${icao}) — sent to IDS pipeline`;
-  status.style.color = '#0066cc';
+  const button = document.getElementById('attack-send');
 
-  // Auto-add a visual alert
-  const newAlert = {
-    attack: atk,
-    icao: icao,
-    severity: Math.random() > 0.5 ? 'critical' : 'high',
-    ml_score: Math.random(),
-    timestamp: Date.now(),
-    callsign: icao + Math.floor(Math.random()*100)
-  };
-  alertData = [newAlert, ...alertData.slice(0,199)];
-  processAlerts(alertData);
+  const allowed = [
+    'GHOST_AIRCRAFT',
+    'POSITION_SPOOFING',
+    'ICAO_DUPLICATION',
+    'REPLAY_ATTACK',
+    'MESSAGE_FLOODING'
+  ];
 
-  // Clear fields
-  setTimeout(() => {
-    status.textContent = '';
-    status.style.color = '';
-  }, 3000);
+  if (!allowed.includes(atk)) {
+    status.textContent = 'Invalid scenario. Use one of the five supported attack types.';
+    status.style.color = 'var(--red)';
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = 'Sending scenario to IDS engine...';
+  status.style.color = 'var(--muted)';
+
+  try {
+    const response = await fetch(BASE_URL + '/attack', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: atk,
+        ...(icao ? { icao } : {})
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Backend rejected the scenario.');
+    }
+
+    status.textContent =
+      `Confirmed: ${result.type} started (${result.attack_id}).`;
+    status.style.color = 'var(--blue)';
+
+    document.getElementById('attack-type').value = '';
+    document.getElementById('attack-icao').value = '';
+
+  } catch (error) {
+    status.textContent = 'Injection failed: ' + error.message;
+    status.style.color = 'var(--red)';
+  } finally {
+    button.disabled = false;
+  }
 });
 
 // PDF Report
@@ -1521,11 +1781,25 @@ document.getElementById('csv-export').addEventListener('click', () => {
 
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
+  // Don't trigger shortcuts while typing in a field
+  const tag = (e.target && e.target.tagName) || '';
+  const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+
+  if (e.key === 'Escape') {
+    document.getElementById('comp-modal').classList.remove('open');
+    if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+    return;
+  }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+
   if (e.key === 'f' || e.key === 'F') {
     document.getElementById('fullscreen-btn').click();
   }
   if (e.key === 'p' || e.key === 'P') {
     document.getElementById('pause-btn').click();
+  }
+  if (e.key === 't' || e.key === 'T') {
+    toggleTheme();
   }
   if (e.key === '+' || e.key === '=') {
     document.getElementById('zoom-in').click();
@@ -1533,14 +1807,11 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '-') {
     document.getElementById('zoom-out').click();
   }
-  if (e.key === 'Escape') {
-    document.getElementById('comp-modal').classList.remove('open');
-    if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
-  }
 });
 
 // ─── INIT ─────────────────────────────────────────────────
 document.getElementById('sound-toggle').checked = soundEnabled;
+applyTheme(theme, false);
 drawRadar();
 startPolling();
 
