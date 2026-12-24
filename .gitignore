@@ -4,3 +4,9 @@ __pycache__/
 *.py[cod]
 .env
 .pytest_cache/
+
+# Local databases and generated files
+*.db
+*.sqlite
+*.sqlite3
+*.log

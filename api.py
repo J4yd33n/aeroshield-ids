@@ -29,7 +29,7 @@ SOUNDS = {"alert.wav", "cyber-alarms.mp3"}
 
 def create_app(config: Optional[Dict[str, Any]] = None) -> Flask:
     app = Flask(__name__, static_folder=None)
-    app.config.setdefault("DB_FILE", os.path.join(BASE_DIR, "aeroshield.db"))
+    app.config.setdefault("DB_FILE", os.environ.get("AEROSHIELD_DB", os.path.join(BASE_DIR, "aeroshield.db")))
     app.config.setdefault("START_ENGINE", True)
     app.config.setdefault("AUTO_ATTACKS", os.environ.get("AEROSHIELD_AUTO_ATTACKS", "1") != "0")
     app.config.setdefault("SEED", None)
@@ -223,12 +223,10 @@ def register_error_handlers(app: Flask) -> None:
     def h500(err):
         return jsonify({"error": "internal_error", "message": "Internal server error"}), 500
 
+app = create_app()
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-                        datefmt="%H:%M:%S")
     host = os.environ.get("FLASK_HOST", "127.0.0.1")
     port = int(os.environ.get("FLASK_PORT", "5000"))
-    app = create_app()
     print(f"\n  AeroShield running at http://{host}:{port}\n")
     app.run(host=host, port=port, debug=False, threaded=True)

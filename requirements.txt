@@ -3,3 +3,5 @@ numpy
 psutil
 scikit-learn
 fpdf2
+
+gunicorn
